@@ -24,8 +24,11 @@ export const GTR_MODEL = {
     rim: ['nismo_gtr_rim'],
     /** Front-seat centre inserts. */
     seats: ['generic_alcantara_red'],
-    /** Dashboard top edge. */
-    dashboard: ['nismo_gtr_misc_skin'],
+    /**
+     * Whole-material dashboard parts. Empty on purpose: 'nismo_gtr_misc_skin' looked like the dash
+     * top edge, but it is the windscreen wipers, which must keep their factory finish.
+     */
+    dashboard: [] as string[],
     /** The dashboard face lives inside the shared black-alcantara cabin material (split by region). */
     dashboardSource: 'generic_alcantara_black',
     /** Steering-wheel rim grip. */

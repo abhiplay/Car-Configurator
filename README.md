@@ -60,9 +60,9 @@ an approximate five-spoke wheel instead.
   part of the shared `nismo_gtr_paint_plastic` material, so they are split out at load time by a
   bounding region and bound to the mirror finish.
 - Interior bindings: `generic_alcantara_red` → seat centre inserts; `nismo_gtr_sw_alcantara` →
-  steering-wheel grip; `nismo_gtr_misc_skin` plus the front part of the shared
-  `generic_alcantara_black` material (split by region, like the mirrors) → dashboard. Seat bolsters,
-  door cards and the carbon seat shells keep the model's own materials.
+  steering-wheel grip; the front part of the shared `generic_alcantara_black` material (split by
+  region, like the mirrors) → dashboard. Seat bolsters, door cards, the carbon seat shells and the
+  windscreen wipers (`nismo_gtr_misc_skin`) keep the model's own materials.
 - The Interior tab moves the camera inside the cabin (wider lens, drag to look around). Changing a
   seat option frames the seats; dashboard and steering options frame the cockpit.
 - Wheel options change the **rim finish** only; the model has one wheel design, so all three options
