@@ -1,28 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { getOption, optionsFor } from '../domain/catalogue';
+import { getOption } from '../domain/catalogue';
 import { isDefault } from '../domain/configuration';
-import { formatOptionPrice } from '../domain/pricing';
 import type { CategoryId, VehicleOption } from '../domain/types';
 import { useConfigStore } from '../state/configStore';
+import { SlideRow } from './SlideRow';
 import { Check } from './icons';
+import { useCategory } from './useCategory';
 import { WheelThumb } from './WheelThumb';
 import { useViewerStore } from '../viewer/viewerStore';
-
-function useCategory(category: CategoryId) {
-  const vehicle = useConfigStore((s) => s.vehicle);
-  const selectedId = useConfigStore((s) => s.selections[category]);
-  const select = useConfigStore((s) => s.select);
-  const selections = useConfigStore((s) => s.selections);
-  return {
-    vehicle,
-    options: optionsFor(vehicle, category),
-    selected: getOption(vehicle, selectedId),
-    selectedId,
-    select: (id: string) => select(category, id),
-    isDefault: isDefault(vehicle, selections, category),
-    price: (o: VehicleOption) => formatOptionPrice(o.price, vehicle.currency),
-  };
-}
 
 export function Card({
   title,
@@ -67,7 +52,7 @@ export function Card({
 }
 
 /** Selected option name and its additional price, announced on change. */
-function SelectedLine({ option, price }: { option?: VehicleOption; price: string }) {
+export function SelectedLine({ option, price }: { option?: VehicleOption; price: string }) {
   if (!option) return null;
   return (
     <p className="card__selected" aria-live="polite">
@@ -125,7 +110,7 @@ export function WheelsCard() {
   const c = useCategory('wheels');
   return (
     <Card title="Wheels" category="wheels">
-      <div role="radiogroup" aria-label="Wheels" className="wheel-row">
+      <SlideRow variant="options" noun="wheels" role="radiogroup" aria-label="Wheels" id="wheel-options" className="wheel-row">
         {c.options.map((o) => {
           const v = o.visual.kind === 'wheel' ? o.visual : null;
           const selected = c.selectedId === o.id;
@@ -148,7 +133,7 @@ export function WheelsCard() {
             </label>
           );
         })}
-      </div>
+      </SlideRow>
     </Card>
   );
 }

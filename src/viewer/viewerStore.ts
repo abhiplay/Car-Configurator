@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 /** View-only state for the 3D stage. Deliberately separate from configuration and pricing. */
-export type CameraPreset = 'hero' | 'front' | 'side' | 'rear' | 'interior' | 'seats';
+export type CameraPreset = 'hero' | 'front' | 'side' | 'rear' | 'interior' | 'seats' | 'wheel';
 
 export const isInteriorPreset = (p: CameraPreset) => p === 'interior' || p === 'seats';
 export type ViewerStatus = 'loading' | 'ready' | 'error' | 'unsupported';
@@ -15,6 +15,12 @@ interface ViewerState {
   lowPerformance: boolean;
   /** Pixels of the stage covered by the bottom dock; the camera frames the car above it. */
   insetBottom: number;
+  /**
+   * Modification components the loaded model could not show (no matching geometry found).
+   * The UI uses this to say "not shown in 3D" instead of pretending a change was rendered.
+   */
+  missingComponents: string[];
+  setMissingComponents: (ids: string[]) => void;
   setPreset: (preset: CameraPreset) => void;
   toggleAutoRotate: () => void;
   stopAutoRotate: () => void;
@@ -30,6 +36,8 @@ export const useViewerStore = create<ViewerState>()((set) => ({
   status: 'loading',
   lowPerformance: false,
   insetBottom: 0,
+  missingComponents: [],
+  setMissingComponents: (missingComponents) => set({ missingComponents }),
   setPreset: (preset) => set((s) => ({ preset, presetNonce: s.presetNonce + 1, autoRotate: false })),
   toggleAutoRotate: () => set((s) => ({ autoRotate: !s.autoRotate })),
   stopAutoRotate: () => set({ autoRotate: false }),

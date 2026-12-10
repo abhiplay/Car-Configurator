@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Selections, Vehicle } from '../domain/types';
+import { RENDERED_COMPONENTS } from './modifications';
 import { PART } from './partNames';
 import { useCarMaterials } from './useCarMaterials';
+import { useViewerStore } from './viewerStore';
 import { Wheel, WHEEL_RADIUS } from './Wheel';
 
 /**
@@ -167,6 +169,13 @@ export function ProceduralCar({ vehicle, selections }: Props) {
 
   const { paint, rim: rimMaterial, mirror: mirrorMaterial, wheelStyle } = useCarMaterials(vehicle, selections);
   const wheelY = WHEEL_RADIUS;
+
+  // The placeholder car does not model performance parts: say so rather than pretend.
+  const setMissing = useViewerStore((s) => s.setMissingComponents);
+  useEffect(() => {
+    setMissing(RENDERED_COMPONENTS);
+    return () => setMissing([]);
+  }, [setMissing]);
 
   return (
     <group name={PART.vehicle}>

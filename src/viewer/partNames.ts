@@ -28,4 +28,17 @@ export const PART = {
   seats: 'Seats',
   dashboard: 'Dashboard',
   steering: 'Steering',
+  /** Performance-modification components split out of the shared GLB materials. */
+  frontSplitter: 'Front_Splitter',
+  rearWing: 'Rear_Wing',
+  rearWingStands: 'Rear_Wing_Stands',
+  sideSkirts: 'Side_Skirts',
+  rearDiffuser: 'Rear_Diffuser',
+  exhaustTips: 'Exhaust_Tips',
+  calipers: 'Calipers',
+  brakeDiscs: 'Brake_Discs',
+  /** Groups used for ride height and per-corner brake scaling. */
+  bodyGroup: 'Body_Ride_Height',
+  brakeCorner: 'Brake_Corner',
+  modifications: 'Modifications',
 } as const;

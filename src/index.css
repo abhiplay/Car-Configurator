@@ -49,8 +49,8 @@ h1, h2, h3, p { margin: 0; }
   position: absolute; top: 40%; left: 50%; translate: -50% -50%;
   display: flex; gap: 10px; align-items: center; color: var(--ink-3); font-size: 14px;
 }
-.stage__credit { position: absolute; top: 64px; left: var(--gutter); font-size: 10px; color: var(--ink-3); max-width: 340px; cursor: default; }
-.stage__credit a { color: inherit; }
+.breakdown__credit { margin-top: 12px; font-size: 10.5px; line-height: 1.5; color: var(--ink-3); }
+.breakdown__credit a { color: inherit; }
 .spinner { width: 18px; height: 18px; border: 2px solid #bbb; border-top-color: var(--ink); border-radius: 50%; animation: spin 0.9s linear infinite; }
 @keyframes spin { to { rotate: 360deg; } }
 
@@ -74,6 +74,10 @@ h1, h2, h3, p { margin: 0; }
   position: absolute; z-index: 2; right: var(--gutter); top: 92px;
   display: flex; flex-direction: column; gap: 6px;
 }
+.view-tools {
+  position: absolute; z-index: 2; left: var(--gutter); top: 72px;
+  display: flex; flex-direction: row; gap: 6px;
+}
 .camera-btn {
   min-width: 44px; height: 36px; padding: 0 12px; border-radius: 18px;
   border: 1px solid var(--pill-border); background: rgb(255 255 255 / 0.85);
@@ -87,8 +91,21 @@ h1, h2, h3, p { margin: 0; }
 .dock {
   position: absolute; z-index: 4; left: 0; right: 0; bottom: 0;
   padding: 0 var(--gutter) calc(28px + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--bg) 0 70%, transparent);
+  /* The studio floor continues under the panel (design: no panel edge, just the floor). */
+  background: linear-gradient(to top, var(--bg) 0 82%, transparent);
 }
+/* A soft white arch rising from the floor behind the bar, as in the design. */
+.dock::before {
+  content: ''; position: absolute; z-index: 0; pointer-events: none;
+  left: 4%; right: 4%; top: -30px; height: 150px;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.45) 35%, rgb(255 255 255 / 0) 80%);
+  filter: blur(2px);
+}
+.dock > * { position: relative; z-index: 1; }
+.dock > .dock__toggle { position: absolute; z-index: 2; }
+
+.dock .bar { padding-top: 18px; }
 .dock__toggle {
   position: absolute; left: 50%; top: -58px; translate: -50% 0;
   width: 40px; height: 40px; border-radius: 50%;
@@ -96,16 +113,17 @@ h1, h2, h3, p { margin: 0; }
   display: grid; place-items: center; box-shadow: var(--shadow-card);
 }
 
-.bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px 24px; padding-top: 8px; }
+/* Name, then the tabs right beside it, then price and dealer button at the far end. */
+.bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px 24px; padding-top: 8px; }
 .bar__vehicle { display: flex; flex-direction: column; min-width: 0; }
-.bar__segment { font-size: 13px; color: var(--ink-3); }
+.bar__segment { font-size: 13px; color: var(--ink-2); }
 .bar__name { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; white-space: nowrap; }
 .bar__end { display: flex; align-items: center; gap: 20px; justify-self: end; }
 
-.tabs { display: flex; gap: 16px; }
+.tabs { display: flex; gap: 8px; justify-self: start; margin-left: 12px; }
 .tab {
-  height: 50px; padding: 0 44px; border-radius: 25px;
-  background: var(--pill); border: 1px solid var(--pill-border); font-size: 15px;
+  height: 40px; padding: 0 26px; border-radius: 20px;
+  background: var(--pill); border: 1px solid var(--pill-border); font-size: 14px;
 }
 .tab:hover { background: #d9d9d9; }
 .tab--active, .tab--active:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
@@ -115,7 +133,7 @@ h1, h2, h3, p { margin: 0; }
   display: grid; grid-template-columns: auto; justify-items: end; text-align: right;
 }
 .price-bar:hover { background: rgb(0 0 0 / 0.04); }
-.price-bar__label { font-size: 13px; color: var(--ink-3); }
+.price-bar__label { font-size: 13px; color: var(--ink-2); }
 .price-bar__total { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; animation: price-flash 0.9s ease-out; border-radius: 6px; }
 .price-bar__meta { font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .price-bar__toggle { font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; margin-top: 2px; }
@@ -133,9 +151,11 @@ h1, h2, h3, p { margin: 0; }
 .tray { margin-top: 22px; }
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; }
 
+/* Shared card height, so Exterior, Interior and Performance cards line up. */
+:root { --card-h: 218px; }
 .card {
   background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card);
-  padding: 22px 28px 20px; min-height: 218px; display: flex; flex-direction: column; gap: 10px;
+  padding: 22px 28px 20px; min-height: var(--card-h); display: flex; flex-direction: column; gap: 10px;
 }
 .card__header { display: flex; align-items: center; gap: 12px; }
 .card__title { font-size: 18px; font-weight: 700; line-height: 28px; letter-spacing: -0.03em; margin-right: auto; }
@@ -143,6 +163,7 @@ h1, h2, h3, p { margin: 0; }
 .card__reset:disabled { visibility: hidden; }
 .card__selected { display: flex; gap: 8px; align-items: baseline; font-size: 13px; color: var(--ink-2); }
 .card__note { font-size: 11px; color: var(--ink-3); margin-top: auto; }
+.card__badge { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
 .card__empty-text { font-size: 13px; color: var(--ink-2); line-height: 1.55; }
 .card--empty { background: rgb(255 255 255 / 0.7); }
 
@@ -172,14 +193,23 @@ input:focus-visible + .swatch__dot, input:focus-visible + .finish__tile, input:f
 }
 
 /* Wheels */
-.wheel-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: end; }
-.wheel-option { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; text-align: center; }
-.wheel-option__thumb { position: relative; display: grid; place-items: center; height: 92px; border-radius: 50%; outline: 2px solid transparent; outline-offset: 2px; opacity: 0.55; transition: opacity 0.2s; }
+/* Three wheels in view; the rest slide in (SlideRow). */
+.wheel-row {
+  display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 16px) / 3); gap: 8px; align-items: end;
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+  /* Room for the selected outline and check mark, which clipping would cut off. */
+  padding: 4px 2px; margin: -4px -2px;
+}
+.wheel-row::-webkit-scrollbar { display: none; }
+.wheel-row > .wheel-option { scroll-snap-align: start; }
+.wheel-option { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; cursor: pointer; text-align: center; }
+.wheel-option__thumb { position: relative; display: grid; place-items: center; height: 92px; max-width: 100%; border-radius: 50%; outline: 2px solid transparent; outline-offset: 2px; opacity: 0.55; transition: opacity 0.2s; }
 .wheel-option:hover .wheel-option__thumb { opacity: 0.85; }
 .wheel-option.is-selected .wheel-option__thumb { opacity: 1; }
 .wheel-option__check { position: absolute; right: -2px; bottom: 4px; padding: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); color: #fff; opacity: 0; }
 .wheel-option.is-selected .wheel-option__check { opacity: 1; }
-.wheel-option__name { font-size: 12px; color: var(--ink-2); }
+.wheel-option__thumb svg { max-width: 100%; height: auto; }
+.wheel-option__name { font-size: 12px; line-height: 1.3; color: var(--ink-2); text-wrap: balance; }
 .wheel-option.is-selected .wheel-option__name { color: var(--ink); font-weight: 600; }
 
 /* Mirror finishes */
@@ -204,6 +234,96 @@ input:focus-visible + .swatch__dot, input:focus-visible + .finish__tile, input:f
 .spec-list__row { display: flex; justify-content: space-between; font-size: 13px; }
 .spec-list dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 
+/* ---------- Performance: section chips + modification cards ---------- */
+.perf { display: flex; flex-direction: column; gap: 14px; --cards-gap: 30px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  height: 36px; padding: 0 16px; border-radius: 18px; flex: none;
+  background: var(--pill); border: 1px solid var(--pill-border); font-size: 13px;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.chip:hover { background: #d9d9d9; }
+.chip[aria-pressed='true'] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.chip__count {
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+}
+
+/* Desktop: one row of cards, three in view, scrolling sideways (keeps the dock the same height as the other tabs). */
+.cards--scroll {
+  grid-template-columns: none; grid-auto-flow: column; gap: var(--cards-gap);
+  grid-auto-columns: calc((100% - 2 * var(--cards-gap)) / 3);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
+  /* Room for card shadows and focus rings, which overflow clipping would cut off. */
+  padding: 6px 8px 12px; margin: -6px -8px -12px; scroll-padding-inline: 8px;
+  scrollbar-width: thin; scrollbar-color: #bdbdbd transparent;
+}
+.cards--scroll > .card { scroll-snap-align: start; }
+
+/* Sliding rows (SlideRow): arrows only on a side with more items, over a soft edge fade. */
+.slide { position: relative; --fade: var(--bg); --arrow: 44px; --arrow-x: -18px; --fade-x: -8px; }
+.slide--options { --fade: var(--surface); --arrow: 30px; --arrow-x: -14px; --fade-x: -2px; }
+.slide::before, .slide::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 48px; z-index: 1;
+  pointer-events: none; opacity: 0; transition: opacity 0.2s;
+}
+.slide::before { left: var(--fade-x); background: linear-gradient(90deg, var(--fade), transparent); }
+.slide::after { right: var(--fade-x); background: linear-gradient(-90deg, var(--fade), transparent); }
+.slide--options::before, .slide--options::after { width: 28px; }
+.slide.has-left::before, .slide.has-right::after { opacity: 1; }
+.slide__arrow {
+  position: absolute; top: 50%; z-index: 2; translate: 0 -50%;
+  width: var(--arrow); height: var(--arrow); border-radius: 50%; border: 1px solid var(--pill-border);
+  background: #fff; color: var(--ink); display: grid; place-items: center;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.14); transition: transform 0.15s, box-shadow 0.15s;
+}
+.slide--options .slide__arrow { top: 46px; box-shadow: 0 3px 10px rgb(0 0 0 / 0.16); }
+.slide--options .slide__arrow svg { width: 16px; height: 16px; }
+.slide__arrow:hover { transform: scale(1.06); box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); }
+.slide__arrow:focus-visible { outline: 2px solid #1a5fd0; outline-offset: 2px; }
+.slide__arrow--left { left: var(--arrow-x); }
+.slide__arrow--right { right: var(--arrow-x); }
+/* Performance cards share the Exterior/Interior card height (218px) on desktop. */
+@media (min-width: 768px) {
+  .perf .card { height: var(--card-h); overflow: hidden; }
+}
+
+.mod-row { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 10px; }
+.mod { display: flex; flex-direction: column; gap: 2px; min-width: 0; cursor: pointer; }
+.mod__tile {
+  position: relative; display: grid; place-items: center; height: 42px; margin-bottom: 4px;
+  border-radius: 10px; background: #f3f3f3; color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06); outline: 2px solid transparent; outline-offset: 2px;
+  transition: outline-color 0.15s, background-color 0.15s;
+}
+.mod-thumb { max-width: 100%; height: 36px; width: auto; }
+.mod-thumb .hi { stroke: var(--accent); }
+.mod:hover .mod__tile { outline-color: #bdbdbd; }
+input:checked + .mod__tile { outline-color: var(--ink); background: #fff; color: var(--ink); }
+input:focus-visible + .mod__tile { outline: 2px solid #1a5fd0; outline-offset: 3px; }
+.mod__check { position: absolute; right: 5px; top: 5px; width: 18px; height: 18px; padding: 3px; border-radius: 50%; background: var(--ink); color: #fff; opacity: 0; }
+input:checked + .mod__tile .mod__check { opacity: 1; }
+.mod__name {
+  font-size: 12px; font-weight: 600; line-height: 1.3;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.mod__desc {
+  font-size: 11px; line-height: 1.35; color: var(--ink-3);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden;
+}
+.mod .price-tag { font-size: 11.5px; }
+/* One line of notes; the full text is in the tooltip and read out with the option. */
+.mod__notes { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mod__note { font-size: 11px; line-height: 1.3; color: var(--ink-3); }
+.mod__note + .mod__note::before { content: ' · '; color: var(--ink-3); font-weight: 400; }
+.mod__note--info { color: #7a4d00; font-weight: 600; }
+.mod__note--warn { color: #9c1219; font-weight: 600; }
+.mod.is-unavailable { cursor: not-allowed; }
+.mod.is-unavailable .mod__tile { background: repeating-linear-gradient(-45deg, #f4f4f4 0 6px, #ececec 6px 12px); color: var(--ink-3); }
+.mod.is-unavailable .mod__tile .mod-thumb { opacity: 0.45; }
+.mod.is-unavailable .mod__name, .mod.is-unavailable .price-tag { color: var(--ink-3); }
+.mod.is-unavailable:hover .mod__tile { outline-color: transparent; }
+
 /* ---------- Breakdown ---------- */
 .breakdown { background: var(--surface); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 22px 28px; max-width: 760px; margin-left: auto; }
 .breakdown__header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
@@ -215,6 +335,8 @@ input:focus-visible + .swatch__dot, input:focus-visible + .finish__tile, input:f
 .breakdown__row--group { font-weight: 600; padding-top: 12px; }
 .breakdown__row--line { padding: 3px 0 3px 14px; color: var(--ink-2); font-size: 13px; }
 .breakdown__row--line span { color: var(--ink); }
+.breakdown__row--section { padding: 6px 0 2px 14px; font-size: 12px; font-weight: 600; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.breakdown__row--nested { padding-left: 28px; }
 .breakdown__muted { font-size: 12px; color: var(--ink-3); padding-left: 14px; }
 .breakdown__total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid #ddd; margin-top: 12px; padding: 12px 0 6px; font-weight: 600; }
 .breakdown__total strong { font-size: 24px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -238,11 +360,22 @@ input:focus-visible + .swatch__dot, input:focus-visible + .finish__tile, input:f
 
 /* ---------- Medium screens: tabs drop to their own row ---------- */
 @media (max-width: 1360px) {
-  .bar { grid-template-columns: minmax(0, 1fr) auto; }
-  .tabs { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
-  .tab { padding: 0 32px; }
+  .tab { padding: 0 22px; }
   .cards { gap: 16px; }
+  .perf { --cards-gap: 16px; }
   .card { padding: 18px 20px; }
+}
+
+/* Not enough room for name, tabs and price in one row: tabs drop below the name. */
+@media (min-width: 768px) and (max-width: 1240px) {
+  .bar { grid-template-columns: minmax(0, 1fr) auto; }
+  .tabs { grid-column: 1 / -1; grid-row: 2; margin-left: 0; }
+}
+
+/* Narrow desktops/tablets: two cards in view. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  :root { --card-h: 226px; } /* Exterior swatch rows wrap a little taller here. */
+  .cards--scroll { grid-auto-columns: calc((100% - var(--cards-gap)) / 2); }
 }
 
 /* ---------- Mobile: stage on top, bottom sheet below ---------- */
@@ -251,10 +384,11 @@ input:focus-visible + .swatch__dot, input:focus-visible + .finish__tile, input:f
   .header__logo { font-size: 18px; }
   .header__nav, .header__status, .header__actions .header__link:last-child { display: none; }
 
-  .stage__credit { top: auto; bottom: calc(52vh + 6px); font-size: 9px; }
-  .camera-controls { flex-direction: row; top: 54px; left: var(--gutter); right: var(--gutter); overflow-x: auto; }
+  .view-tools { top: 54px; }
+  .camera-controls { flex-direction: row; top: 94px; left: var(--gutter); right: var(--gutter); overflow-x: auto; }
   .camera-btn { height: 32px; min-width: 40px; padding: 0 10px; font-size: 12px; flex: none; }
 
+  .dock::before { display: none; }
   .dock {
     background: var(--bg); border-radius: 22px 22px 0 0; box-shadow: 0 -8px 30px rgb(0 0 0 / 0.08);
     padding: 14px 0 calc(12px + env(safe-area-inset-bottom));
@@ -276,6 +410,23 @@ input:focus-visible + .swatch__dot, input:focus-visible + .finish__tile, input:f
   .tray { margin-top: 12px; overflow-y: auto; min-height: 0; padding: 0 var(--gutter) 4px; }
   .cards { grid-template-columns: 1fr; gap: 12px; }
   .card { min-height: 0; }
+
+  /* Performance: chips stay pinned while the sheet scrolls; cards stack vertically. */
+  .perf { gap: 10px; --cards-gap: 12px; }
+  .chips {
+    position: sticky; top: 0; z-index: 1; background: var(--bg);
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    margin: 0 calc(-1 * var(--gutter)); padding: 6px var(--gutter) 8px;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { height: 34px; padding: 0 14px; }
+  .cards--scroll {
+    grid-auto-flow: row; grid-template-columns: 1fr; grid-auto-columns: auto;
+    overflow: visible; margin: 0; padding: 0; scroll-snap-type: none;
+  }
+  .mod__tile { height: 46px; }
+  /* Cards stack vertically on phones, so there is nothing to scroll sideways. */
+  .slide--cards .slide__arrow, .slide--cards::before, .slide--cards::after { display: none; }
 
   /* Full-height breakdown sheet */
   .tray--breakdown { position: fixed; inset: 8vh 0 0; z-index: 5; margin: 0; padding: 0; background: rgb(0 0 0 / 0.25); }

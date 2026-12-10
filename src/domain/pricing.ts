@@ -1,9 +1,10 @@
-import { getOption, tabOf } from './catalogue';
-import { CATEGORY_IDS, type CategoryId, type Selections, type TabId, type Vehicle } from './types';
+import { categoryDef, categoryIds, getOption, tabOf } from './catalogue';
+import type { CategoryId, SectionId, Selections, TabId, Vehicle } from './types';
 
 export interface PriceLine {
   category: CategoryId;
   tab: TabId;
+  section?: SectionId;
   optionId: string;
   name: string;
   price: number;
@@ -26,7 +27,7 @@ export interface PriceBreakdown {
  * Client-side only for responsiveness; the backend must revalidate before any quote.
  */
 export function priceConfiguration(vehicle: Vehicle, selections: Selections): PriceBreakdown {
-  const lines: PriceLine[] = CATEGORY_IDS.map((category) => {
+  const lines: PriceLine[] = categoryIds(vehicle).map((category) => {
     const option = getOption(vehicle, selections[category]);
     if (!option || option.category !== category) {
       throw new Error(`Selection "${selections[category]}" is not a valid ${category} option`);
@@ -34,6 +35,7 @@ export function priceConfiguration(vehicle: Vehicle, selections: Selections): Pr
     return {
       category,
       tab: tabOf(vehicle, category),
+      section: categoryDef(vehicle, category)?.section,
       optionId: option.id,
       name: option.name,
       price: option.price,

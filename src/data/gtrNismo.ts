@@ -26,6 +26,13 @@ export const gtrNismo: Vehicle = {
     { id: 'performance', label: 'Performance' },
   ],
 
+  sections: [
+    { id: 'aero', tab: 'performance', label: 'Aerodynamics' },
+    { id: 'exhaust', tab: 'performance', label: 'Exhaust System' },
+    { id: 'chassis', tab: 'performance', label: 'Suspension & Brakes' },
+    { id: 'engine', tab: 'performance', label: 'Engine Upgrades' },
+  ],
+
   categories: [
     { id: 'paint', tab: 'exterior', label: 'Paint' },
     { id: 'wheels', tab: 'exterior', label: 'Wheels' },
@@ -33,6 +40,21 @@ export const gtrNismo: Vehicle = {
     { id: 'seats', tab: 'interior', label: 'Seats' },
     { id: 'dashboard', tab: 'interior', label: 'Dashboard Trim' },
     { id: 'steering', tab: 'interior', label: 'Steering Wheel' },
+    // Performance — each category is one mutually exclusive modification group.
+    { id: 'splitter', tab: 'performance', section: 'aero', label: 'Front Splitter', location: 'front' },
+    { id: 'wing', tab: 'performance', section: 'aero', label: 'Rear Spoiler / Wing', location: 'rear' },
+    { id: 'skirts', tab: 'performance', section: 'aero', label: 'Side Skirts', location: 'side' },
+    { id: 'diffuser', tab: 'performance', section: 'aero', label: 'Rear Diffuser', location: 'rear' },
+    { id: 'canards', tab: 'performance', section: 'aero', label: 'Canards', location: 'front' },
+    { id: 'bodykit', tab: 'performance', section: 'aero', label: 'Complete Body Kit', location: 'front' },
+    { id: 'exhaust', tab: 'performance', section: 'exhaust', label: 'Exhaust System', location: 'rear' },
+    { id: 'exhaust-tips', tab: 'performance', section: 'exhaust', label: 'Exhaust Tips', location: 'rear' },
+    { id: 'suspension', tab: 'performance', section: 'chassis', label: 'Suspension', location: 'side' },
+    { id: 'brakes', tab: 'performance', section: 'chassis', label: 'Brake Kit', location: 'wheel' },
+    { id: 'calipers', tab: 'performance', section: 'chassis', label: 'Brake Calipers', location: 'wheel' },
+    { id: 'ecu', tab: 'performance', section: 'engine', label: 'ECU Tuning', location: 'hidden' },
+    { id: 'turbo', tab: 'performance', section: 'engine', label: 'Turbochargers', location: 'hidden' },
+    { id: 'cooling', tab: 'performance', section: 'engine', label: 'Cooling', location: 'hidden' },
   ],
 
   options: [
@@ -89,6 +111,15 @@ export const gtrNismo: Vehicle = {
       price: 3_800,
       priceSource: 'prototype-placeholder',
       visual: { kind: 'wheel', style: 'six-spoke', rimColor: '#151617', metalness: 0.5, roughness: 0.45 },
+    },
+    {
+      id: 'wheels-star-alloy',
+      category: 'wheels',
+      name: 'Star Alloy',
+      description: 'Five black star spokes inside a silver lip.',
+      price: 3_200,
+      priceSource: 'prototype-placeholder',
+      visual: { kind: 'wheel', style: 'star', rimColor: '#c9ccd1', metalness: 0.9, roughness: 0.3 },
     },
 
     // Side mirrors
@@ -195,6 +226,455 @@ export const gtrNismo: Vehicle = {
       priceSource: 'prototype-placeholder',
       visual: { kind: 'interior', color: '#161618', surface: 'leather' },
     },
+
+    // Performance modifications — prices are prototype placeholders unless sourced from the
+    // brief's worked example (ducktail $1,500, GT wing $2,000, skirts $900, sport exhaust $2,000).
+    // 3D variants are built from the factory parts or simple procedural geometry (see README).
+    {
+      id: 'splitter-factory',
+      category: 'splitter',
+      name: 'Factory Splitter',
+      price: 0,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'front-splitter',
+        variant: 'factory'
+      },
+      description: 'Carbon lip fitted to the Nismo front bumper.'
+    },
+    {
+      id: 'splitter-extended',
+      category: 'splitter',
+      name: 'Extended Carbon Splitter',
+      price: 1_100,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'front-splitter',
+        variant: 'extended'
+      },
+      description: 'Deeper, wider lip for more front downforce.'
+    },
+    {
+      id: 'wing-factory',
+      category: 'wing',
+      name: 'Factory Nismo Wing',
+      price: 0,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'rear-wing',
+        variant: 'factory'
+      },
+      description: 'The standard carbon rear wing.'
+    },
+    {
+      id: 'wing-ducktail',
+      category: 'wing',
+      name: 'Ducktail Spoiler',
+      price: 1_500,
+      priceSource: 'brief-example',
+      visual: {
+        kind: 'mod',
+        component: 'rear-wing',
+        variant: 'ducktail'
+      },
+      description: 'Low-profile lip spoiler in place of the wing.'
+    },
+    {
+      id: 'wing-gt',
+      category: 'wing',
+      name: 'Raised GT Wing',
+      price: 2_000,
+      priceSource: 'brief-example',
+      visual: {
+        kind: 'mod',
+        component: 'rear-wing',
+        variant: 'gt'
+      },
+      description: 'Higher, wider wing on taller mounts.'
+    },
+    {
+      id: 'skirts-factory',
+      category: 'skirts',
+      name: 'Factory Side Skirts',
+      price: 0,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'side-skirts',
+        variant: 'factory'
+      },
+      description: 'Standard Nismo carbon skirts.'
+    },
+    {
+      id: 'skirts-extended',
+      category: 'skirts',
+      name: 'Extended Side Skirts',
+      price: 900,
+      priceSource: 'brief-example',
+      visual: {
+        kind: 'mod',
+        component: 'side-skirts',
+        variant: 'extended'
+      },
+      description: 'Lower blades that seal airflow under the car.'
+    },
+    {
+      id: 'diffuser-factory',
+      category: 'diffuser',
+      name: 'Factory Diffuser',
+      price: 0,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'rear-diffuser',
+        variant: 'factory'
+      },
+      description: 'Standard Nismo rear diffuser.'
+    },
+    {
+      id: 'diffuser-race',
+      category: 'diffuser',
+      name: 'Race Diffuser',
+      price: 1_400,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'rear-diffuser',
+        variant: 'race'
+      },
+      description: 'Larger diffuser with taller strakes.'
+    },
+    {
+      id: 'canards-none',
+      category: 'canards',
+      name: 'No Canards',
+      price: 0,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'canards',
+        variant: 'none'
+      },
+      description: 'Clean front bumper corners.'
+    },
+    {
+      id: 'canards-carbon',
+      category: 'canards',
+      name: 'Carbon Canards',
+      price: 600,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'canards',
+        variant: 'carbon'
+      },
+      description: 'Dive planes on the front bumper corners.'
+    },
+    {
+      id: 'bodykit-none',
+      category: 'bodykit',
+      name: 'No Body Kit',
+      price: 0,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'body-kit',
+        variant: 'none'
+      },
+      description: 'Choose aero parts individually.'
+    },
+    {
+      id: 'bodykit-track',
+      category: 'bodykit',
+      name: 'Nismo Track Kit',
+      price: 5_200,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'body-kit',
+        variant: 'track'
+      },
+      description: 'Matched splitter, skirts and diffuser as one package.'
+    },
+    {
+      id: 'exhaust-standard',
+      category: 'exhaust',
+      name: 'Standard Exhaust',
+      price: 0,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'exhaust-system',
+        variant: 'standard'
+      },
+      description: 'Factory titanium system.'
+    },
+    {
+      id: 'exhaust-sport',
+      category: 'exhaust',
+      name: 'Sport Exhaust',
+      price: 2_000,
+      priceSource: 'brief-example',
+      visual: {
+        kind: 'mod',
+        component: 'exhaust-system',
+        variant: 'sport'
+      },
+      description: 'Freer-flowing system with larger outlets.'
+    },
+    {
+      id: 'exhaust-performance',
+      category: 'exhaust',
+      name: 'Titanium Performance Exhaust',
+      price: 4_200,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'exhaust-system',
+        variant: 'performance'
+      },
+      description: 'Full race system with the largest outlets.'
+    },
+    {
+      id: 'tips-standard',
+      category: 'exhaust-tips',
+      name: 'Standard Tips',
+      price: 0,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'exhaust-tips',
+        variant: 'standard'
+      },
+      description: 'Polished factory tips.'
+    },
+    {
+      id: 'tips-burnt',
+      category: 'exhaust-tips',
+      name: 'Burnt Titanium Tips',
+      price: 450,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'exhaust-tips',
+        variant: 'burnt-titanium'
+      },
+      description: 'Heat-blued titanium finish.'
+    },
+    {
+      id: 'tips-black',
+      category: 'exhaust-tips',
+      name: 'Black Ceramic Tips',
+      price: 350,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'exhaust-tips',
+        variant: 'black-ceramic'
+      },
+      description: 'Satin black ceramic coating.'
+    },
+    {
+      id: 'suspension-standard',
+      category: 'suspension',
+      name: 'Standard Suspension',
+      price: 0,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'suspension',
+        variant: 'standard'
+      },
+      description: 'Factory ride height and damping.'
+    },
+    {
+      id: 'suspension-sport',
+      category: 'suspension',
+      name: 'Sport Springs',
+      price: 1_300,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'suspension',
+        variant: 'sport'
+      },
+      description: 'Lowers the car by about 20 mm.'
+    },
+    {
+      id: 'suspension-coilovers',
+      category: 'suspension',
+      name: 'Adjustable Coilovers',
+      price: 3_600,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'suspension',
+        variant: 'coilovers'
+      },
+      description: 'Height-adjustable; shown 35 mm lower.'
+    },
+    {
+      id: 'brakes-standard',
+      category: 'brakes',
+      name: 'Standard Brakes',
+      price: 0,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'brake-kit',
+        variant: 'standard'
+      },
+      description: 'Factory discs and calipers.'
+    },
+    {
+      id: 'brakes-bbk',
+      category: 'brakes',
+      name: 'Big Brake Kit',
+      price: 5_800,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'brake-kit',
+        variant: 'big'
+      },
+      description: 'Larger discs with six-piston calipers.'
+    },
+    {
+      id: 'brakes-ceramic',
+      category: 'brakes',
+      name: 'Carbon-Ceramic Brakes',
+      price: 9_500,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'brake-kit',
+        variant: 'ceramic'
+      },
+      description: 'Not yet available for this vehicle.',
+      available: false
+    },
+    {
+      id: 'calipers-factory',
+      category: 'calipers',
+      name: 'Factory Calipers',
+      price: 0,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'calipers',
+        variant: 'factory'
+      },
+      description: 'Standard caliper finish.'
+    },
+    {
+      id: 'calipers-red',
+      category: 'calipers',
+      name: 'Red Calipers',
+      price: 700,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'calipers',
+        variant: 'red',
+        color: '#b3121b'
+      },
+      description: 'Gloss red powder coat.'
+    },
+    {
+      id: 'calipers-yellow',
+      category: 'calipers',
+      name: 'Yellow Calipers',
+      price: 700,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'calipers',
+        variant: 'yellow',
+        color: '#e0b414'
+      },
+      description: 'Gloss yellow powder coat.'
+    },
+    {
+      id: 'ecu-standard',
+      category: 'ecu',
+      name: 'Standard ECU',
+      price: 0,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'ecu',
+        variant: null
+      },
+      description: 'Factory engine calibration.'
+    },
+    {
+      id: 'ecu-stage1',
+      category: 'ecu',
+      name: 'Stage 1 ECU Tune',
+      price: 1_500,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'ecu',
+        variant: null
+      },
+      description: 'Revised fuel, ignition and boost maps.'
+    },
+    {
+      id: 'turbo-standard',
+      category: 'turbo',
+      name: 'Standard Turbos',
+      price: 0,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'turbo',
+        variant: null
+      },
+      description: 'Factory twin turbochargers.'
+    },
+    {
+      id: 'turbo-upgraded',
+      category: 'turbo',
+      name: 'Upgraded Turbos',
+      price: 7_500,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'turbo',
+        variant: null
+      },
+      description: 'Larger twin turbos. Needs a tune and uprated cooling.'
+    },
+    {
+      id: 'cooling-standard',
+      category: 'cooling',
+      name: 'Standard Cooling',
+      price: 0,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'cooling',
+        variant: null
+      },
+      description: 'Factory intercoolers and radiator.'
+    },
+    {
+      id: 'cooling-uprated',
+      category: 'cooling',
+      name: 'Uprated Intercooler & Radiator',
+      price: 2_400,
+      priceSource: 'prototype-placeholder',
+      visual: {
+        kind: 'mod',
+        component: 'cooling',
+        variant: null
+      },
+      description: 'Larger cores for sustained track use.'
+    },
   ],
 
   defaults: {
@@ -204,6 +684,20 @@ export const gtrNismo: Vehicle = {
     seats: 'seats-red-alcantara',
     dashboard: 'dashboard-charcoal',
     steering: 'steering-black-alcantara',
+    splitter: 'splitter-factory',
+    wing: 'wing-factory',
+    skirts: 'skirts-factory',
+    diffuser: 'diffuser-factory',
+    canards: 'canards-none',
+    bodykit: 'bodykit-none',
+    exhaust: 'exhaust-standard',
+    'exhaust-tips': 'tips-standard',
+    suspension: 'suspension-standard',
+    brakes: 'brakes-standard',
+    calipers: 'calipers-factory',
+    ecu: 'ecu-standard',
+    turbo: 'turbo-standard',
+    cooling: 'cooling-standard',
   },
 
   specs: [
@@ -213,5 +707,31 @@ export const gtrNismo: Vehicle = {
   ],
 
   // No real compatibility rules have been supplied yet. Do not invent any.
-  rules: [],
+  rules: [
+    {
+      kind: 'excludes',
+      optionId: 'bodykit-track',
+      excludes: ['splitter-extended', 'skirts-extended', 'diffuser-race'],
+      reason:
+        'The Nismo Track Kit includes its own splitter, side skirts and diffuser. Set those parts back to factory to fit the kit.',
+    },
+    {
+      kind: 'requires',
+      optionId: 'turbo-upgraded',
+      requires: 'ecu-stage1',
+      reason: 'Upgraded turbos need the Stage 1 ECU tune to run the extra boost.',
+    },
+    {
+      kind: 'requires',
+      optionId: 'turbo-upgraded',
+      requires: 'cooling-uprated',
+      reason: 'Upgraded turbos need the uprated intercooler and radiator.',
+    },
+    {
+      kind: 'requires',
+      optionId: 'exhaust-performance',
+      requires: 'ecu-stage1',
+      reason: 'The titanium performance exhaust needs the Stage 1 ECU tune.',
+    },
+  ],
 };

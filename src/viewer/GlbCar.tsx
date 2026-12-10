@@ -1,11 +1,16 @@
 import { useLoader } from '@react-three/fiber';
-import { useLayoutEffect, useMemo } from 'react';
+import { Suspense, useLayoutEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { getOption } from '../domain/catalogue';
 import type { Selections, Vehicle } from '../domain/types';
+import { useConfigStore } from '../state/configStore';
 import { GTR_MODEL, prepareGtrScene } from './gtrModel';
+import { useModifications } from './modifications';
+import { StarRims } from './StarRims';
 import { useCarMaterials } from './useCarMaterials';
+import { ViewerErrorBoundary } from './ViewerErrorBoundary';
 
 /** The optimised model uses EXT_meshopt_compression; the decoder ships with three (no CDN). */
 const extendLoader = (loader: GLTFLoader) => {
@@ -22,11 +27,18 @@ interface Props {
   onReady?: () => void;
 }
 
-/** The supplied GT-R GLB with paint, rims, mirrors, seats, dashboard and steering wheel bound to our materials. */
+/**
+ * The supplied GT-R GLB with paint, rims, mirrors, seats, dashboard and steering wheel bound to
+ * our materials, plus the performance modifications (see ./modifications).
+ */
 export function GlbCar({ vehicle, selections, onReady }: Props) {
   const gltf = useLoader(GLTFLoader, GTR_MODEL.url, extendLoader);
   const car = useMemo(() => prepareGtrScene(gltf.scene), [gltf.scene]);
   const { paint, rim, mirror, seats, dashboard, steering } = useCarMaterials(vehicle, selections);
+  const notify = useConfigStore((s) => s.notify);
+  const wheel = getOption(vehicle, selections.wheels)?.visual;
+  const starRim = wheel?.kind === 'wheel' && wheel.style === 'star' ? wheel : null;
+  useModifications(car, vehicle, selections);
 
   // Keep the asset's paint texture detail (panel shading, decals) under our configurable colour.
   useLayoutEffect(() => {
@@ -57,5 +69,20 @@ export function GlbCar({ vehicle, selections, onReady }: Props) {
     onReady?.();
   }, [onReady]);
 
-  return <primitive object={car.root} rotation-y={Math.PI / 2} scale={GTR_MODEL.scale} />;
+  return (
+    <>
+      <primitive object={car.root} rotation-y={Math.PI / 2} scale={GTR_MODEL.scale} />
+      {/* Separate model with its own boundary: if it fails, the factory rims simply stay. */}
+      {starRim && (
+        <ViewerErrorBoundary
+          label="Star rim model failed"
+          onError={() => notify('warning', 'The Star Alloy rim model could not be loaded, so the factory rims are shown.')}
+        >
+          <Suspense fallback={null}>
+            <StarRims car={car} color={starRim.rimColor} metalness={starRim.metalness} roughness={starRim.roughness} />
+          </Suspense>
+        </ViewerErrorBoundary>
+      )}
+    </>
+  );
 }

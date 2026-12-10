@@ -19,13 +19,16 @@ interface View {
   fov: number;
   /** Interior views: no distance fitting, look-around orbit limits. */
   interior: boolean;
+  /** Close-ups may orbit nearer than the default exterior minimum. */
+  minDistance?: number;
 }
 
-const exterior = (x: number, y: number, z: number): View => ({
+const exterior = (x: number, y: number, z: number, target = TARGET, minDistance?: number): View => ({
   position: new THREE.Vector3(x, y, z),
-  target: TARGET,
+  target,
   fov: EXTERIOR_FOV,
   interior: false,
+  minDistance,
 });
 
 /** An interior view from `position`, looking towards `lookAt`. */
@@ -40,6 +43,8 @@ const VIEWS: Record<CameraPreset, View> = {
   front: exterior(8.6, 1.3, 0),
   side: exterior(0, 1.4, -9.6),
   rear: exterior(-8.6, 1.5, 0),
+  // Three-quarter close-up of the front-left wheel (discs, calipers), aimed at the hub.
+  wheel: exterior(2.21, 0.75, -4.02, new THREE.Vector3(1.39, 0.4, -0.85), 1.2),
   // From behind the front seats, looking at the dashboard and steering wheel.
   interior: interior([-0.62, 1.16, -0.05], [0.6, 0.78, 0.12]),
   // From above the dashboard, looking back at both front seats.
@@ -98,7 +103,9 @@ export function CameraRig() {
     const c = controls.current;
     if (!c) return;
     // Orbit limits follow the view; they are relaxed while flying between views.
-    Object.assign(c, goal.current ? LIMITS.transition : VIEWS[preset].interior ? LIMITS.interior : LIMITS.exterior);
+    const view = VIEWS[preset];
+    Object.assign(c, goal.current ? LIMITS.transition : view.interior ? LIMITS.interior : LIMITS.exterior);
+    if (!goal.current && view.minDistance !== undefined) c.minDistance = view.minDistance;
     const g = goal.current;
     if (!g) return;
     const t = 1 - Math.exp(-delta * 5);

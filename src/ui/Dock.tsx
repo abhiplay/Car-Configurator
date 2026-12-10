@@ -4,7 +4,8 @@ import type { TabId } from '../domain/types';
 import { useConfigStore } from '../state/configStore';
 import { isInteriorPreset, useViewerStore } from '../viewer/viewerStore';
 import { ChevronDown, ChevronUp, Key } from './icons';
-import { EmptyCard, InteriorCard, MirrorsCard, PaintCard, PowerCard, WheelsCard } from './OptionCards';
+import { InteriorCard, MirrorsCard, PaintCard, WheelsCard } from './OptionCards';
+import { PerformanceTray } from './PerformanceTray';
 import { usePricing } from '../state/usePricing';
 import { PriceBreakdown } from './PriceBreakdown';
 
@@ -20,6 +21,8 @@ function Tabs() {
     // Interior options are only visible from inside the cabin.
     if (tab === 'interior' && !isInteriorPreset(preset)) setPreset('interior');
     else if (tab !== 'interior' && isInteriorPreset(preset)) setPreset('hero');
+    // The brake close-up only makes sense on the Performance tab.
+    else if (tab !== 'performance' && preset === 'wheel') setPreset('hero');
   };
   return (
     <div className="tabs" role="tablist" aria-label="Customization categories">
@@ -86,31 +89,26 @@ function Tray() {
   }
   return (
     <div id="tray-options" className="tray" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-      <div className="cards">
-        {tab === 'exterior' && (
-          <>
-            <PaintCard />
-            <WheelsCard />
-            <MirrorsCard />
-          </>
-        )}
-        {tab === 'interior' && (
-          <>
-            <InteriorCard category="seats" title="Seats" />
-            <InteriorCard category="dashboard" title="Dashboard Trim" />
-            <InteriorCard category="steering" title="Steering Wheel" />
-          </>
-        )}
-        {tab === 'performance' && (
-          <>
-            <PowerCard />
-            <EmptyCard title="Performance upgrades">
-              No performance packages are offered for this vehicle yet. They will appear here, with their price, when
-              available.
-            </EmptyCard>
-          </>
-        )}
-      </div>
+      {tab === 'performance' ? (
+        <PerformanceTray />
+      ) : (
+        <div className="cards">
+          {tab === 'exterior' && (
+            <>
+              <PaintCard />
+              <WheelsCard />
+              <MirrorsCard />
+            </>
+          )}
+          {tab === 'interior' && (
+            <>
+              <InteriorCard category="seats" title="Seats" />
+              <InteriorCard category="dashboard" title="Dashboard Trim" />
+              <InteriorCard category="steering" title="Steering Wheel" />
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

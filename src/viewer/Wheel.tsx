@@ -10,6 +10,8 @@ const SPOKES: Record<WheelStyle, { count: number; width: number; depth: number; 
   'five-spoke': { count: 5, width: 0.075, depth: 0.045, twin: false },
   'ten-spoke': { count: 10, width: 0.03, depth: 0.04, twin: false },
   'six-spoke': { count: 6, width: 0.035, depth: 0.05, twin: true },
+  // Placeholder car only; the GLB car shows the real star rim model.
+  star: { count: 5, width: 0.06, depth: 0.05, twin: false },
 };
 
 /** Rounded tyre profile, lathed around the axle. */

@@ -1,30 +1,39 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { isDefault } from '../domain/configuration';
-import { formatOptionPrice, formatPrice } from '../domain/pricing';
-import { useConfigStore } from '../state/configStore';
-import { useViewerStore, type CameraPreset } from '../viewer/viewerStore';
-import { Caret, Crosshair, Expand, LinkOut, Rotate } from './icons';
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { isDefault } from "../domain/configuration";
+import { formatOptionPrice, formatPrice } from "../domain/pricing";
+import { useConfigStore } from "../state/configStore";
+import { useViewerStore, type CameraPreset } from "../viewer/viewerStore";
+import { Caret, Crosshair, Expand, LinkOut, Rotate } from "./icons";
 
 export function Header() {
   const notify = useConfigStore((s) => s.notify);
   const requestResetAll = useConfigStore((s) => s.requestResetAll);
   const vehicle = useConfigStore((s) => s.vehicle);
   const selections = useConfigStore((s) => s.selections);
-  const browse = () => notify('info', 'Browsing other vehicles is not part of this prototype.');
+  const browse = () =>
+    notify("info", "Browsing other vehicles is not part of this prototype.");
   return (
     <header className="header">
       <span className="header__logo" aria-label="Nissan">
         NISSAN
       </span>
       <nav className="header__nav" aria-label="Vehicle range">
-        {['City', 'Sports', 'Super sports'].map((label) => (
-          <button key={label} type="button" className="header__link" onClick={browse}>
+        {["City", "Sports", "Super sports"].map((label) => (
+          <button
+            key={label}
+            type="button"
+            className="header__link"
+            onClick={browse}
+          >
             {label} <Caret />
           </button>
         ))}
       </nav>
       <div className="header__actions">
-        <span className="header__status" title="Your configuration is saved on this device and restored next visit.">
+        <span
+          className="header__status"
+          title="Your configuration is saved on this device and restored next visit."
+        >
           Draft saved
         </span>
         <button
@@ -38,7 +47,12 @@ export function Header() {
         <button
           type="button"
           className="header__link"
-          onClick={() => notify('info', 'The virtual store is not connected in this prototype.')}
+          onClick={() =>
+            notify(
+              "info",
+              "The virtual store is not connected in this prototype.",
+            )
+          }
         >
           Back to virtual store <LinkOut />
         </button>
@@ -47,11 +61,15 @@ export function Header() {
   );
 }
 
-const PRESETS: { id: CameraPreset; label: string }[] = [
-  { id: 'front', label: 'Front' },
-  { id: 'side', label: 'Side' },
-  { id: 'rear', label: 'Rear' },
-  { id: 'interior', label: 'Interior' },
+/** Camera views offered per tab: outside views on Exterior/Performance, cabin views on Interior. */
+const EXTERIOR_PRESETS: { id: CameraPreset; label: string }[] = [
+  { id: "front", label: "Front" },
+  { id: "side", label: "Side" },
+  { id: "rear", label: "Rear" },
+];
+const INTERIOR_PRESETS: { id: CameraPreset; label: string }[] = [
+  { id: "interior", label: "Dashboard" },
+  { id: "seats", label: "Seats" },
 ];
 
 export function CameraControls() {
@@ -60,12 +78,14 @@ export function CameraControls() {
   const autoRotate = useViewerStore((s) => s.autoRotate);
   const toggleAutoRotate = useViewerStore((s) => s.toggleAutoRotate);
   const setPanel = useConfigStore((s) => s.setPanel);
+  const inside = useConfigStore((s) => s.activeTab) === "interior";
+  const presets = inside ? INTERIOR_PRESETS : EXTERIOR_PRESETS;
   const [fullscreen, setFullscreen] = useState(false);
 
   useEffect(() => {
     const onChange = () => setFullscreen(!!document.fullscreenElement);
-    document.addEventListener('fullscreenchange', onChange);
-    return () => document.removeEventListener('fullscreenchange', onChange);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
   const toggleFullscreen = async () => {
@@ -73,7 +93,7 @@ export function CameraControls() {
       if (document.fullscreenElement) await document.exitFullscreen();
       else {
         await document.documentElement.requestFullscreen();
-        setPanel('collapsed');
+        setPanel("collapsed");
       }
     } catch {
       /* fullscreen not permitted — ignore */
@@ -81,47 +101,80 @@ export function CameraControls() {
   };
 
   return (
-    <div className="camera-controls" role="toolbar" aria-label="Camera">
-      {PRESETS.map((p) => (
-        <button
-          key={p.id}
-          type="button"
-          className={`camera-btn ${(preset === p.id || (p.id === 'interior' && preset === 'seats')) && !autoRotate ? 'is-active' : ''}`}
-          onClick={() => setPreset(p.id)}
-        >
-          {p.label}
-        </button>
-      ))}
-      <button
-        type="button"
-        className={`camera-btn ${autoRotate ? 'is-active' : ''}`}
-        aria-pressed={autoRotate}
-        onClick={toggleAutoRotate}
-        title="Rotate automatically"
+    <>
+      <div
+        className="camera-controls"
+        role="toolbar"
+        aria-label={inside ? "Interior camera" : "Exterior camera"}
       >
-        <Rotate width={16} height={16} /> 360°
-      </button>
-      <button type="button" className="camera-btn" onClick={() => setPreset('hero')} title="Reset view (or double-click the car)">
-        <Crosshair width={16} height={16} />
-        <span className="sr-only">Reset view</span>
-      </button>
-      <button type="button" className="camera-btn" onClick={toggleFullscreen} aria-pressed={fullscreen} title="Fullscreen">
-        <Expand width={16} height={16} />
-        <span className="sr-only">{fullscreen ? 'Exit fullscreen' : 'Fullscreen'}</span>
-      </button>
-    </div>
+        {presets.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className={`camera-btn ${preset === p.id && !autoRotate ? "is-active" : ""}`}
+            onClick={() => setPreset(p.id)}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      {/* View tools sit in a row under the logo, apart from the camera angles. */}
+      <div className="view-tools" role="toolbar" aria-label="View">
+        {/* Turntable rotation is an outside view only. */}
+        {!inside && (
+          <button
+            type="button"
+            className={`camera-btn ${autoRotate ? "is-active" : ""}`}
+            aria-pressed={autoRotate}
+            onClick={toggleAutoRotate}
+            title="Rotate automatically"
+          >
+            <Rotate width={16} height={16} /> 360°
+          </button>
+        )}
+        <button
+          type="button"
+          className="camera-btn"
+          onClick={() => setPreset(inside ? "interior" : "hero")}
+          title={`Reset view (or double-click the ${inside ? "cabin" : "car"})`}
+        >
+          <Crosshair width={16} height={16} />
+          <span className="sr-only">Reset view</span>
+        </button>
+        <button
+          type="button"
+          className="camera-btn"
+          onClick={toggleFullscreen}
+          aria-pressed={fullscreen}
+          title="Fullscreen"
+        >
+          <Expand width={16} height={16} />
+          <span className="sr-only">
+            {fullscreen ? "Exit fullscreen" : "Fullscreen"}
+          </span>
+        </button>
+      </div>
+    </>
   );
 }
 
-function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+function Modal({
+  title,
+  children,
+  onClose,
+}: {
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
+    ref.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
     return () => {
-      window.removeEventListener('keydown', onKey);
+      window.removeEventListener("keydown", onKey);
       previous?.focus();
     };
   }, [onClose]);
@@ -146,29 +199,47 @@ function Modal({ title, children, onClose }: { title: string; children: ReactNod
 export function Dialogs() {
   const s = useConfigStore();
   const fmt = (n: number) => formatPrice(n, s.vehicle.currency);
-  const optionName = (id: string) => s.vehicle.options.find((o) => o.id === id)?.name ?? id;
+  const optionName = (id: string) =>
+    s.vehicle.options.find((o) => o.id === id)?.name ?? id;
 
   if (s.pending) {
     return (
-      <Modal title={`Add ${optionName(s.pending.optionId)}?`} onClose={s.cancelPending}>
+      <Modal
+        title={`Add ${optionName(s.pending.optionId)}?`}
+        onClose={s.cancelPending}
+      >
         <p>{s.pending.reason}</p>
         <ul className="modal__list">
           {s.pending.additions.map((a) => (
             <li key={a.id}>
-              {a.name} <span>{formatOptionPrice(a.price, s.vehicle.currency)}</span>
+              {a.name}{" "}
+              <span>{formatOptionPrice(a.price, s.vehicle.currency)}</span>
             </li>
           ))}
         </ul>
         <p>
-          This changes your total by <strong>{s.pending.extraCost >= 0 ? '+' : ''}{fmt(s.pending.extraCost)}</strong> on top
-          of the selected option.
+          This changes your total by{" "}
+          <strong>
+            {s.pending.extraCost >= 0 ? "+" : ""}
+            {fmt(s.pending.extraCost)}
+          </strong>{" "}
+          on top of the selected option.
         </p>
         <div className="modal__actions">
-          <button type="button" className="btn btn--ghost" onClick={s.cancelPending} data-autofocus>
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={s.cancelPending}
+            data-autofocus
+          >
             Cancel
           </button>
-          <button type="button" className="btn btn--dark" onClick={s.confirmPending}>
-            Add both
+          <button
+            type="button"
+            className="btn btn--dark"
+            onClick={s.confirmPending}
+          >
+            {s.pending.additions.length > 1 ? "Add all" : "Add both"}
           </button>
         </div>
       </Modal>
@@ -178,10 +249,14 @@ export function Dialogs() {
   if (s.blocked) {
     const blocked = s.blocked;
     return (
-      <Modal title={`${optionName(blocked.optionId)} is unavailable`} onClose={s.dismissBlocked}>
+      <Modal
+        title={`${optionName(blocked.optionId)} is unavailable`}
+        onClose={s.dismissBlocked}
+      >
         <p>{blocked.reason}</p>
         <p>
-          It conflicts with: <strong>{blocked.conflicts.map((c) => c.name).join(', ')}</strong>.
+          It conflicts with:{" "}
+          <strong>{blocked.conflicts.map((c) => c.name).join(", ")}</strong>.
         </p>
         {blocked.alternatives.length > 0 && (
           <>
@@ -204,7 +279,12 @@ export function Dialogs() {
           </>
         )}
         <div className="modal__actions">
-          <button type="button" className="btn btn--dark" onClick={s.dismissBlocked} data-autofocus>
+          <button
+            type="button"
+            className="btn btn--dark"
+            onClick={s.dismissBlocked}
+            data-autofocus
+          >
             Keep current selection
           </button>
         </div>
@@ -215,12 +295,24 @@ export function Dialogs() {
   if (s.confirmingResetAll) {
     return (
       <Modal title="Reset the whole configuration?" onClose={s.cancelResetAll}>
-        <p>All options return to the standard specification. Paid upgrades will be removed from your total.</p>
+        <p>
+          All options return to the standard specification. Paid upgrades will
+          be removed from your total.
+        </p>
         <div className="modal__actions">
-          <button type="button" className="btn btn--ghost" onClick={s.cancelResetAll} data-autofocus>
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={s.cancelResetAll}
+            data-autofocus
+          >
             Cancel
           </button>
-          <button type="button" className="btn btn--dark" onClick={s.confirmResetAll}>
+          <button
+            type="button"
+            className="btn btn--dark"
+            onClick={s.confirmResetAll}
+          >
             Reset all
           </button>
         </div>
@@ -238,7 +330,11 @@ export function Toasts() {
       {toasts.map((t) => (
         <div key={t.id} className={`toast toast--${t.kind}`}>
           <span>{t.message}</span>
-          <button type="button" onClick={() => dismiss(t.id)} aria-label="Dismiss">
+          <button
+            type="button"
+            onClick={() => dismiss(t.id)}
+            aria-label="Dismiss"
+          >
             ×
           </button>
         </div>

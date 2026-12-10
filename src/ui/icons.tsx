@@ -19,6 +19,16 @@ export const ChevronUp = (p: SVGProps<SVGSVGElement>) => (
     <path d="m7 19 5-5 5 5" opacity=".5" />
   </svg>
 );
+export const ChevronLeft = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="m14.5 6-6 6 6 6" />
+  </svg>
+);
+export const ChevronRight = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="m9.5 6 6 6-6 6" />
+  </svg>
+);
 export const ChevronDown = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <path d="m7 5 5 5 5-5" opacity=".5" />

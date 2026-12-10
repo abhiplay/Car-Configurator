@@ -1,11 +1,12 @@
-import { ContactShadows, Environment, Lightformer, PerformanceMonitor } from '@react-three/drei';
+import { ContactShadows, Environment, Grid, Lightformer, PerformanceMonitor } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
-import { Component, Suspense, useCallback, useState, type ReactNode } from 'react';
+import { Suspense, useCallback, useState } from 'react';
 import { useConfigStore } from '../state/configStore';
 import { CameraRig } from './CameraRig';
 import { GlbCar, preloadGtrModel } from './GlbCar';
-import { GTR_MODEL } from './gtrModel';
 import { ProceduralCar } from './ProceduralCar';
+import { preloadStarRim } from './StarRims';
+import { ViewerErrorBoundary } from './ViewerErrorBoundary';
 import { useViewerStore } from './viewerStore';
 
 function webglAvailable(): boolean {
@@ -18,23 +19,8 @@ function webglAvailable(): boolean {
 }
 
 preloadGtrModel();
+preloadStarRim();
 
-class ViewerErrorBoundary extends Component<
-  { children: ReactNode; onError: () => void; fallback?: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch(error: unknown) {
-    console.error('3D viewer failed', error);
-    this.props.onError();
-  }
-  render() {
-    return this.state.failed ? (this.props.fallback ?? null) : this.props.children;
-  }
-}
 
 /** Studio lighting rendered locally — no HDR downloads. */
 function Studio() {
@@ -81,7 +67,7 @@ export function VehicleViewer() {
       className="stage"
       role="img"
       aria-label={`3D preview of the ${vehicle.name}. Drag to rotate, scroll or pinch to zoom, double-click to reset the view.`}
-      onDoubleClick={() => setPreset('hero')}
+      onDoubleClick={() => setPreset(useConfigStore.getState().activeTab === 'interior' ? 'interior' : 'hero')}
     >
       {status === 'loading' && (
         <div className="stage__loading" aria-live="polite">
@@ -97,7 +83,18 @@ export function VehicleViewer() {
         >
           <PerformanceMonitor onDecline={() => setLowPerformance(true)} />
           <ambientLight intensity={0.25} />
-          <directionalLight position={[3, 8, 4]} intensity={1.2} castShadow shadow-mapSize={[1024, 1024]} />
+          <directionalLight
+            position={[2, 9, 3]}
+            intensity={1.2}
+            castShadow
+            shadow-mapSize={[2048, 2048]}
+            shadow-bias={-0.0004}
+            shadow-radius={6}
+            shadow-camera-left={-5}
+            shadow-camera-right={5}
+            shadow-camera-top={5}
+            shadow-camera-bottom={-5}
+          />
           <Studio />
           {/* Supplied GLB; if it cannot load, fall back to the procedural placeholder car. */}
           <ViewerErrorBoundary
@@ -111,21 +108,33 @@ export function VehicleViewer() {
               <GlbCar vehicle={vehicle} selections={selections} onReady={markReady} />
             </Suspense>
           </ViewerErrorBoundary>
-          <ContactShadows position={[0, 0.002, 0]} opacity={0.6} scale={12} blur={2.2} far={2.5} resolution={lowPerformance ? 256 : 512} />
+          {/* Studio floor: 10 cm tiles with a slightly stronger line every 50 cm, fading into the backdrop. */}
+          <Grid
+            position={[0, 0.001, 0]}
+            infiniteGrid
+            cellSize={0.1}
+            cellThickness={0.5}
+            cellColor="#e3a6ab"
+            sectionSize={0.5}
+            sectionThickness={0.8}
+            sectionColor="#c3002f"
+            fadeDistance={14}
+            fadeStrength={1.6}
+            followCamera={false}
+            // Draw the floor first so the shadows always sit on top of it.
+            renderOrder={-1}
+          />
+          {/* Invisible floor that only shows the key light's shadow of the car. */}
+          <mesh rotation-x={-Math.PI / 2} position-y={0.003} receiveShadow renderOrder={1}>
+            <planeGeometry args={[24, 24]} />
+            <shadowMaterial transparent opacity={0.28} depthWrite={false} />
+          </mesh>
+          {/* Car shadow: a crisp contact shadow under the tyres and body, plus a wide soft one around it. */}
+          <ContactShadows position={[0, 0.002, 0]} opacity={0.9} scale={9} blur={1.4} far={1.2} resolution={lowPerformance ? 256 : 1024} color="#000000" />
+          <ContactShadows position={[0, 0.0025, 0]} opacity={0.45} scale={14} blur={3.5} far={3} resolution={lowPerformance ? 256 : 512} color="#1a1a1a" />
           <CameraRig />
         </Canvas>
       </ViewerErrorBoundary>
-      <p className="stage__credit">
-        3D model:{' '}
-        <a href={GTR_MODEL.credit.source} target="_blank" rel="noreferrer">
-          “{GTR_MODEL.credit.title}”
-        </a>{' '}
-        by {GTR_MODEL.credit.author},{' '}
-        <a href={GTR_MODEL.credit.licenseUrl} target="_blank" rel="noreferrer">
-          {GTR_MODEL.credit.license}
-        </a>
-        , material colours modified
-      </p>
     </div>
   );
 }

@@ -3,12 +3,12 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { gtrNismo } from '../data/gtrNismo';
 import {
   resetAll as resetAllSelections,
-  resetCategory as resetCategorySelection,
   sanitizeSelections,
   selectOption,
   type SelectionResult,
 } from '../domain/configuration';
-import type { CategoryId, Selections, TabId, Vehicle } from '../domain/types';
+import { getOption } from '../domain/catalogue';
+import type { CategoryId, SectionId, Selections, TabId, Vehicle } from '../domain/types';
 
 export type Panel = 'options' | 'breakdown' | 'collapsed';
 
@@ -26,6 +26,8 @@ interface ConfigState {
   /** Single source of truth for the configuration. Prices are always derived from this. */
   selections: Selections;
   activeTab: TabId;
+  /** Open section per tab (Performance has sections); kept while switching tabs. */
+  activeSection: Partial<Record<TabId, SectionId>>;
   /** Customization cards and the price breakdown never share the screen. */
   panel: Panel;
   pending: Pending | null;
@@ -34,6 +36,7 @@ interface ConfigState {
   toasts: Toast[];
 
   setTab: (tab: TabId) => void;
+  setSection: (tab: TabId, section: SectionId) => void;
   setPanel: (panel: Panel) => void;
   select: (category: CategoryId, optionId: string) => void;
   confirmPending: () => void;
@@ -55,6 +58,7 @@ export const useConfigStore = create<ConfigState>()(
       vehicle: gtrNismo,
       selections: { ...gtrNismo.defaults },
       activeTab: 'exterior',
+      activeSection: {},
       panel: 'options',
       pending: null,
       blocked: null,
@@ -64,15 +68,27 @@ export const useConfigStore = create<ConfigState>()(
       // Choosing a tab always brings its options into view (and closes the breakdown).
       setTab: (activeTab) => set({ activeTab, panel: 'options' }),
       setPanel: (panel) => set({ panel }),
+      setSection: (tab, section) => set((s) => ({ activeSection: { ...s.activeSection, [tab]: section } })),
 
       select: (category, optionId) => {
         const { vehicle, selections } = get();
         if (selections[category] === optionId) return;
         const result = selectOption(vehicle, selections, category, optionId);
         switch (result.status) {
-          case 'applied':
+          case 'applied': {
             set({ selections: result.next, blocked: null });
+            // Options added earlier as requirements stay (and stay priced) when the option that
+            // needed them is removed — say so rather than leave a silent charge.
+            const leftover = vehicle.rules
+              .filter((r) => r.kind === 'requires' && r.optionId === selections[category])
+              .map((r) => (r.kind === 'requires' ? getOption(vehicle, r.requires) : undefined))
+              .filter((o): o is NonNullable<typeof o> => !!o && result.next[o.category] === o.id && o.price > 0);
+            if (leftover.length) {
+              const names = leftover.map((o) => o.name).join(' and ');
+              get().notify('info', `${names} ${leftover.length > 1 ? 'are' : 'is'} still in your build. Reset ${leftover.length > 1 ? 'them' : 'it'} if no longer needed.`);
+            }
             break;
+          }
           case 'needs-confirmation':
             set({ pending: { ...result, optionId }, blocked: null });
             break;
@@ -92,8 +108,9 @@ export const useConfigStore = create<ConfigState>()(
       cancelPending: () => set({ pending: null }),
       dismissBlocked: () => set({ blocked: null }),
 
-      resetCategory: (category) =>
-        set((s) => ({ selections: resetCategorySelection(s.vehicle, s.selections, category), blocked: null })),
+      // Resetting goes through the same rules as selecting, so a reset can't leave a
+      // dependency broken (e.g. resetting the ECU while upgraded turbos are fitted).
+      resetCategory: (category) => get().select(category, get().vehicle.defaults[category]),
 
       requestResetAll: () => set({ confirmingResetAll: true }),
       confirmResetAll: () => {

@@ -38,7 +38,18 @@ No compatibility rules exist yet (`rules: []`); the engine is tested against fix
 
 `public/models/gtr-nismo.glb` — "Nissan GTR R35 Nismo" by DRIVER-FIRE
 ([Sketchfab](https://sketchfab.com/3d-models/nissan-gtr-r35-nismo-3ada6685647f46d99f53e3d41251d2d4)),
-**CC BY 4.0**. Attribution is shown on the stage and must stay visible.
+**CC BY 4.0**. Attribution is shown at the foot of the price breakdown and must stay there.
+
+`public/models/star-rim.glb` — "Lowpoly Car Rim" by Serjogasan
+([Sketchfab](https://sketchfab.com/3d-models/lowpoly-car-rim-076d1f622af7417d8bb5b5f654fa49ad)),
+**CC BY 4.0**, credited at the foot of the price breakdown. Used for the **Star Alloy** wheel option:
+`src/viewer/StarRims.tsx` hides the factory rims and fits one copy per wheel (scaled to the factory
+rim's diameter, flush with its outer face, right-hand rims turned rather than mirrored). The spoke
+lip ("White" material) takes the option's finish colour; the spokes ("Black") stay dark. The original
+is in `assets-src/star-rim.source.glb` (0.9 MB → 0.15 MB served), produced with
+`node scripts/optimize-model.mjs assets-src/star-rim.source.glb public/models/star-rim.glb`. If it
+fails to load, the factory rims stay and a notice is shown. The placeholder car (no WebGL model) draws
+an approximate five-spoke wheel instead.
 
 - The original download is kept in `assets-src/gtr-nismo.source.glb` (7.9 MB). `npm run optimize:model`
   produces the served `public/models/gtr-nismo.glb` (2.4 MB): spec/gloss → metal/rough materials
@@ -56,12 +67,42 @@ No compatibility rules exist yet (`rules: []`); the engine is tested against fix
   seat option frames the seats; dashboard and steering options frame the cockpit.
 - Wheel options change the **rim finish** only; the model has one wheel design, so all three options
   share its geometry.
-- If the GLB fails to load, `ProceduralCar.tsx` (a primitive placeholder) is shown instead.
+- If the GLB fails to load, `ProceduralCar.tsx` (a primitive placeholder) is shown instead. It does
+  not model performance parts, so it reports every modification as "3D preview unavailable".
+
+### Performance modifications in 3D
+
+`src/viewer/modifications.ts` (`useModifications`, called from `GlbCar`). Factory parts are split out
+of shared materials at load time by model-space regions (`GTR_MODEL.modRegions`, triangle centroids,
+mm, Z up, front −Y), found with a connected-component analysis of the source asset. Procedural
+geometry is built once per loaded car and only shown/hidden; a selection never reloads the model.
+
+| Component | Factory geometry (material → region) | How each variant is shown |
+| --- | --- | --- |
+| Front splitter | `nismo_gtr_paint_carbon`, y < −1700 (whole carbon lower front bumper) | Extended: **procedural** thin carbon blade under the factory lip, following its plan curve, 45 mm further forward |
+| Rear wing | carbon, y > 1700 & z > 950; centre stands split out (\|x\| < 320, z < 1140) | Ducktail: factory wing hidden + **procedural** carbon lip on the boot lid. GT: factory wing raised 70 mm, widened 6 %, stands stretched to meet it (factory-part transform, not new swan necks) |
+| Side skirts | carbon, \|x\| > 840, \|y\| < 1100, z < 300 | Extended: factory skirts deepened 35 % from their top edge + **procedural** blade along the bottom |
+| Rear diffuser | carbon, y > 1700 & z < 700 | Race: **procedural** deeper strakes between the exhausts (factory diffuser unchanged) |
+| Canards | — | **Procedural** two carbon fins per front bumper corner |
+| Body kit (track) | — | Shows the extended splitter, extended skirts and race diffuser looks together |
+| Exhaust system | `nismo_gtr_misc`, 240 < \|x\| < 790, y > 2100, 260 < z < 435 (four tips, split inner/outer at \|x\| 640) | Each tip scaled about its own centre: sport ×1.08, performance ×1.16 (cross-section) |
+| Exhaust tips | same tips | Material swap: burnt titanium (iridescent blue/gold metal), black ceramic (satin black) |
+| Suspension | everything except rims, tyres, discs, calipers | Body group lowered 20 mm (sport) / 35 mm (coilovers); wheels and brakes stay put |
+| Brake kit | `nismo_gtr_disc` (split per corner) + calipers | Big: disc + caliper scaled ×1.1 radially about each hub. Ceramic is unavailable |
+| Calipers | `nismo_gtr_misc`, \|x\| > 680, z < 560, just ahead of each disc | Material swap to the option colour; factory = the model's own material |
+
+- Engine modifications (ECU, turbo, cooling) are not modelled and are labelled "Not shown in 3D".
+- All components were found in the supplied asset, so `missingComponents` is empty for the GLB; if a
+  region ever matches no triangles, that component is reported there instead of faking a change.
+- The procedural parts are deliberately simple placeholders in a dark carbon material, not
+  manufacturer geometry; replace them with real part models when available.
 
 ## Not done yet
 
 - Backend price validation before quotation (no API exists) — required before any commercial use.
 - Contact Dealer, vehicle browsing and "Back to virtual store" only show a "not connected" message.
-- Real interior data (current options are placeholders); performance options (no data); interior
+- Real interior and performance data (all modification names and prices are placeholders, except
+  the four taken from the brief's example); real aftermarket 3D assets (variants are factory-part
+  transforms or simple procedural shapes); engine modifications are not modelled in 3D; interior
   lighting; summary screen; share link; undo.
 - The placeholder car (shown only if the GLB fails) has no cabin, so interior choices are not visible there.

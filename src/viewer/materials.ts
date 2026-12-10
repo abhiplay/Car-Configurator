@@ -17,7 +17,7 @@ export function applyPaint(material: THREE.MeshPhysicalMaterial, color: string, 
 let carbonTexture: THREE.CanvasTexture | null = null;
 
 /** Small procedural twill weave so carbon fibre reads as a material, without any downloaded asset. */
-function getCarbonTexture(): THREE.CanvasTexture {
+export function getCarbonTexture(): THREE.CanvasTexture {
   if (carbonTexture) return carbonTexture;
   const size = 64;
   const canvas = document.createElement('canvas');

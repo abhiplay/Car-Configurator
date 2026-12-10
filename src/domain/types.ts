@@ -10,24 +10,54 @@ export type DataSource =
 
 export type TabId = 'exterior' | 'interior' | 'performance';
 
-/** Priced, selectable categories. */
-export type CategoryId = 'paint' | 'wheels' | 'mirrors' | 'seats' | 'dashboard' | 'steering';
+/**
+ * A priced, mutually exclusive option group (exactly one option is selected per category).
+ * Categories are defined by the vehicle data, so new ones need no code changes.
+ */
+export type CategoryId = string;
 
-export const CATEGORY_IDS: readonly CategoryId[] = ['paint', 'wheels', 'mirrors', 'seats', 'dashboard', 'steering'];
+/** A navigational grouping of categories inside a tab, e.g. "Aerodynamics" in Performance. */
+export type SectionId = string;
 
 export type Selections = Record<CategoryId, string>;
 
 export type PaintFinish = 'solid' | 'metallic';
-export type WheelStyle = 'five-spoke' | 'ten-spoke' | 'six-spoke';
+/** 'star' is a separate rim model (public/models/star-rim.glb); the others are the factory rim recoloured. */
+export type WheelStyle = 'five-spoke' | 'ten-spoke' | 'six-spoke' | 'star';
 export type MirrorFinish = 'body-colour' | 'carbon-fibre' | 'gloss-black';
 export type InteriorSurface = 'alcantara' | 'leather' | 'gloss' | 'satin';
+
+/** Vehicle components that performance modifications act on. */
+export type ModComponent =
+  | 'front-splitter'
+  | 'rear-wing'
+  | 'side-skirts'
+  | 'rear-diffuser'
+  | 'canards'
+  | 'body-kit'
+  | 'exhaust-system'
+  | 'exhaust-tips'
+  | 'suspension'
+  | 'brake-kit'
+  | 'calipers'
+  | 'ecu'
+  | 'turbo'
+  | 'cooling';
+
+/** Where a part sits on the car — lets the viewer frame what changed. */
+export type PartLocation = 'front' | 'rear' | 'side' | 'wheel' | 'hidden';
 
 export type OptionVisual =
   | { kind: 'paint'; color: string; finish: PaintFinish }
   | { kind: 'wheel'; style: WheelStyle; rimColor: string; metalness: number; roughness: number }
   | { kind: 'mirror'; finish: MirrorFinish }
   /** Interior surfaces (seats, dashboard, steering wheel): a colour plus a surface type. */
-  | { kind: 'interior'; color: string; surface: InteriorSurface };
+  | { kind: 'interior'; color: string; surface: InteriorSurface }
+  /**
+   * A performance modification. `variant` names how the viewer shows it;
+   * null means the change is not represented in the 3D model (e.g. engine internals).
+   */
+  | { kind: 'mod'; component: ModComponent; variant: string | null; color?: string };
 
 export interface VehicleOption {
   id: string;
@@ -40,10 +70,21 @@ export interface VehicleOption {
   priceSource: DataSource;
   visual: OptionVisual;
   description?: string;
+  /** false = listed but not orderable (e.g. not yet released). Defaults to available. */
+  available?: boolean;
 }
 
 export interface CategoryDef {
   id: CategoryId;
+  tab: TabId;
+  label: string;
+  /** Section inside the tab (Performance uses sections; Exterior/Interior do not). */
+  section?: SectionId;
+  location?: PartLocation;
+}
+
+export interface SectionDef {
+  id: SectionId;
   tab: TabId;
   label: string;
 }
@@ -83,6 +124,7 @@ export interface Vehicle {
   basePrice: number;
   basePriceSource: DataSource;
   tabs: TabDef[];
+  sections: SectionDef[];
   categories: CategoryDef[];
   options: VehicleOption[];
   defaults: Selections;
