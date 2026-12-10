@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { formatPrice } from '../domain/pricing';
 import type { TabId } from '../domain/types';
 import { useConfigStore } from '../state/configStore';
-import { isInteriorPreset, useViewerStore } from '../viewer/viewerStore';
+import { isInteriorPreset, isPartShot, useViewerStore } from '../viewer/viewerStore';
 import { ChevronDown, ChevronUp, Key } from './icons';
 import { InteriorCard, MirrorsCard, PaintCard, WheelsCard } from './OptionCards';
 import { PerformanceTray } from './PerformanceTray';
@@ -21,8 +21,8 @@ function Tabs() {
     // Interior options are only visible from inside the cabin.
     if (tab === 'interior' && !isInteriorPreset(preset)) setPreset('interior');
     else if (tab !== 'interior' && isInteriorPreset(preset)) setPreset('hero');
-    // The brake close-up only makes sense on the Performance tab.
-    else if (tab !== 'performance' && preset === 'wheel') setPreset('hero');
+    // Part close-ups only make sense on the Performance tab.
+    else if (tab !== 'performance' && isPartShot(preset)) setPreset('hero');
   };
   return (
     <div className="tabs" role="tablist" aria-label="Customization categories">

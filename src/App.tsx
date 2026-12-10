@@ -1,5 +1,6 @@
 import { CameraControls, Dialogs, Header, Toasts } from './ui/Chrome';
 import { Dock } from './ui/Dock';
+import { useConfigStore } from './state/configStore';
 import { VehicleViewer } from './viewer/VehicleViewer';
 
 /**
@@ -7,8 +8,10 @@ import { VehicleViewer } from './viewer/VehicleViewer';
  * (3) the sticky pricing bar inside the dock.
  */
 export default function App() {
+  // Inside the cabin the scene is dark and busy, so the header gets its own bar.
+  const inside = useConfigStore((s) => s.activeTab) === 'interior';
   return (
-    <div className="app">
+    <div className={`app${inside ? ' app--interior' : ''}`}>
       <VehicleViewer />
       <Header />
       <CameraControls />

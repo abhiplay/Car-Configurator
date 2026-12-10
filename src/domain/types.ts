@@ -47,6 +47,19 @@ export type ModComponent =
 /** Where a part sits on the car — lets the viewer frame what changed. */
 export type PartLocation = 'front' | 'rear' | 'side' | 'wheel' | 'hidden';
 
+/** A close-up camera shot of one modification area, flown to whenever an option in that group is picked. */
+export type PartShot =
+  | 'splitter'
+  | 'canards'
+  | 'bodykit'
+  | 'wing'
+  | 'skirts'
+  | 'diffuser'
+  | 'exhaust'
+  | 'suspension'
+  | 'brakes'
+  | 'engine';
+
 export type OptionVisual =
   | { kind: 'paint'; color: string; finish: PaintFinish }
   | { kind: 'wheel'; style: WheelStyle; rimColor: string; metalness: number; roughness: number }
@@ -81,6 +94,8 @@ export interface CategoryDef {
   /** Section inside the tab (Performance uses sections; Exterior/Interior do not). */
   section?: SectionId;
   location?: PartLocation;
+  /** Close-up framing for this group's part (Performance). Falls back to `location`. */
+  shot?: PartShot;
 }
 
 export interface SectionDef {

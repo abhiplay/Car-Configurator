@@ -43,9 +43,8 @@ export function ModificationCard({ category }: { category: CategoryId }) {
   const selections = c.selections;
   const def = categoryDef(c.vehicle, category);
   const title = def?.label ?? category;
-  const camera = cameraFor(def?.location);
+  const camera = def?.shot ?? cameraFor(def?.location);
   const missing = useViewerStore((s) => s.missingComponents);
-  const preset = useViewerStore((s) => s.preset);
   const setPreset = useViewerStore((s) => s.setPreset);
   const baseId = useId();
 
@@ -63,10 +62,11 @@ export function ModificationCard({ category }: { category: CategoryId }) {
   const choose = (o: VehicleOption) => {
     if (o.available === false) return;
     c.select(o.id);
-    // Frame the part only when the change went through (or awaits confirmation), not when blocked.
+    // Fly to the part whenever a change goes through (or awaits confirmation), not when blocked.
+    // `kick` swings the camera out and back if it is already on this shot, so every pick moves it.
     const s = useConfigStore.getState();
     const accepted = s.selections[category] === o.id || s.pending?.optionId === o.id;
-    if (accepted && camera && preset !== camera) setPreset(camera);
+    if (accepted && camera) setPreset(camera, { kick: true });
   };
 
   return (

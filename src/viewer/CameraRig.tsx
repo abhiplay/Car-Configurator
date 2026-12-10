@@ -38,13 +38,28 @@ const interior = (position: [number, number, number], lookAt: [number, number, n
   return { position: p, target: p.clone().addScaledVector(dir, INTERIOR_PIVOT), fov: INTERIOR_FOV, interior: true };
 };
 
+const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** Brake close-up: three-quarter view of the front-left wheel (discs, calipers), aimed at the hub. */
+const WHEEL_VIEW = exterior(2.21, 0.75, -4.02, v3(1.39, 0.4, -0.85), 1.2);
+
 const VIEWS: Record<CameraPreset, View> = {
   hero: exterior(5.4, 1.75, -7.6),
   front: exterior(8.6, 1.3, 0),
   side: exterior(0, 1.4, -9.6),
   rear: exterior(-8.6, 1.5, 0),
-  // Three-quarter close-up of the front-left wheel (discs, calipers), aimed at the hub.
-  wheel: exterior(2.21, 0.75, -4.02, new THREE.Vector3(1.39, 0.4, -0.85), 1.2),
+  wheel: WHEEL_VIEW,
+  // Performance part close-ups (world metres, front at +X, the framed side is −Z).
+  splitter: exterior(5.6, 0.75, -3.0, v3(2.0, 0.3, -0.2), 1.5),
+  canards: exterior(4.3, 0.75, -3.1, v3(2.1, 0.4, -0.75), 1.5),
+  bodykit: exterior(5.6, 1.05, -5.0, v3(0.6, 0.4, 0), 2),
+  wing: exterior(-5.0, 2.5, -2.9, v3(-2.0, 1.2, 0), 1.5),
+  skirts: exterior(0.9, 0.65, -6.4, v3(0, 0.3, -0.9), 1.5),
+  diffuser: exterior(-5.3, 0.7, -1.9, v3(-2.2, 0.35, -0.2), 1.5),
+  exhaust: exterior(-4.6, 0.6, -1.6, v3(-2.25, 0.38, -0.35), 1.2),
+  suspension: exterior(0.4, 0.62, -7.2, v3(0, 0.5, 0), 2),
+  brakes: WHEEL_VIEW,
+  // No engine bay is modelled, so engine parts frame the bonnet above it.
+  engine: exterior(5.6, 2.5, -2.4, v3(1.65, 0.9, 0), 1.5),
   // From behind the front seats, looking at the dashboard and steering wheel.
   interior: interior([-0.62, 1.16, -0.05], [0.6, 0.78, 0.12]),
   // From above the dashboard, looking back at both front seats.
@@ -64,9 +79,11 @@ const prefersReducedMotion = () =>
 export function CameraRig() {
   const { camera, size } = useThree();
   const controls = useRef<OrbitControlsImpl>(null);
-  const goal = useRef<{ position: THREE.Vector3; target: THREE.Vector3; fov: number } | null>(null);
+  type Goal = { position: THREE.Vector3; target: THREE.Vector3; fov: number; then?: Goal };
+  const goal = useRef<Goal | null>(null);
   const preset = useViewerStore((s) => s.preset);
   const nonce = useViewerStore((s) => s.presetNonce);
+  const kick = useViewerStore((s) => s.presetKick);
   const autoRotate = useViewerStore((s) => s.autoRotate);
   const inset = useViewerStore((s) => s.insetBottom);
 
@@ -95,8 +112,21 @@ export function CameraRig() {
       controls.current?.update();
       goal.current = null;
     } else {
-      goal.current = { position: next, target: view.target, fov };
+      const final: Goal = { position: next, target: view.target, fov };
+      // Already on this view? Fly out to a waypoint (round the car and back a little), then return,
+      // so the camera still visibly moves.
+      if (kick && camera.position.distanceTo(next) < 0.3) {
+        const out = new THREE.Spherical().setFromVector3(next.clone().sub(view.target));
+        out.theta += 0.3;
+        out.radius *= 1.18;
+        const waypoint = new THREE.Vector3().setFromSpherical(out).add(view.target);
+        goal.current = { position: waypoint, target: view.target, fov, then: final };
+      } else {
+        goal.current = final;
+      }
     }
+    // `kick` is read only when a new request (nonce) arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camera, preset, nonce, size.width, size.height, visibleHeight]);
 
   useFrame((_, delta) => {
@@ -124,6 +154,11 @@ export function CameraRig() {
     from.radius += (to.radius - from.radius) * t;
     camera.position.setFromSpherical(from).add(c.target);
     c.update();
+    // A waypoint only needs to be passed near, so the swing flows into the return leg.
+    if (g.then && camera.position.distanceTo(g.position) < 0.12) {
+      goal.current = g.then;
+      return;
+    }
     if (camera.position.distanceTo(g.position) < 0.005 && Math.abs(cam.fov - g.fov) < 0.1) {
       cam.fov = g.fov;
       cam.updateProjectionMatrix();

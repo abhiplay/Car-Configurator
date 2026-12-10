@@ -61,6 +61,14 @@ h1, h2, h3, p { margin: 0; }
   padding: 26px var(--gutter) 0; pointer-events: none;
 }
 .header > * { pointer-events: auto; }
+/* Interior: a frosted-glass bar (30% opaque) keeps the header readable over the dark cabin. */
+.app--interior .header {
+  padding-bottom: 16px; background: rgb(240 240 240 / 0.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  border-bottom: 1px solid rgb(255 255 255 / 0.55); box-shadow: 0 4px 18px rgb(0 0 0 / 0.12);
+  pointer-events: auto;
+}
+.app--interior .view-tools, .app--interior .camera-controls { margin-top: 14px; }
 .header__logo { font-size: 24px; font-weight: 600; letter-spacing: 0.32em; }
 .header__nav { display: flex; gap: 22px; }
 .header__actions { display: flex; gap: 22px; justify-content: flex-end; align-items: center; }

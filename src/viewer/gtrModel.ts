@@ -46,7 +46,7 @@ export const GTR_MODEL = {
   /** Side-mirror housing region in model space (mm). */
   mirrorRegion: { minAbsX: 780, minZ: 920, maxZ: 1150, minY: -460, maxY: -230 },
   /** Dashboard face region (mm): ahead of the front seats, between the doors, below the windscreen base. */
-  dashboardRegion: { maxAbsX: 700, maxY: -330, minZ: 860, maxZ: 1060 },
+  dashboardRegion: { maxAbsX: 600, maxY: -330, minZ: 860, maxZ: 1060 },
   /**
    * Performance-part regions (mm, model space, tested against triangle centroids).
    * Derived from a connected-component analysis of the source asset; see README "3D model".

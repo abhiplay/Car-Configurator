@@ -65,6 +65,11 @@ an approximate five-spoke wheel instead.
   windscreen wipers (`nismo_gtr_misc_skin`) keep the model's own materials.
 - The Interior tab moves the camera inside the cabin (wider lens, drag to look around). Changing a
   seat option frames the seats; dashboard and steering options frame the cockpit.
+- On the Performance tab, every pick flies the camera to a close-up of that part (splitter, canards,
+  wing, skirts, diffuser, exhaust, ride height, brakes; the bonnet for engine parts, which are not
+  modelled). If the camera is already on that shot it swings out and back, so each pick visibly
+  moves it. Shots live in `VIEWS` in `src/viewer/CameraRig.tsx`; each category names its `shot` in
+  the vehicle data.
 - Wheel options change the **rim finish** only; the model has one wheel design, so all three options
   share its geometry.
 - If the GLB fails to load, `ProceduralCar.tsx` (a primitive placeholder) is shown instead. It does
