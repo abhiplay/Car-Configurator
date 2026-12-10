@@ -94,6 +94,8 @@ h1, h2, h3, p { margin: 0; }
 }
 .camera-btn:hover { background: #fff; }
 .camera-btn.is-active { background: var(--ink); color: #fff; border-color: var(--ink); }
+/* Fixed width for the progress text so the button doesn't jitter while refining. */
+.camera-btn__status { display: inline-block; min-width: 3.2ch; text-align: left; font-variant-numeric: tabular-nums; }
 
 /* ---------- Dock: bar + tray ---------- */
 .dock {
@@ -206,7 +208,7 @@ input:focus-visible + .swatch__dot, input:focus-visible + .finish__tile, input:f
   display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 16px) / 3); gap: 8px; align-items: end;
   overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
   /* Room for the selected outline and check mark, which clipping would cut off. */
-  padding: 4px 2px; margin: -4px -2px;
+  padding: 4px 2px; margin: -4px -2px; scroll-padding-inline: 2px;
 }
 .wheel-row::-webkit-scrollbar { display: none; }
 .wheel-row > .wheel-option { scroll-snap-align: start; }
@@ -270,14 +272,15 @@ input:focus-visible + .swatch__dot, input:focus-visible + .finish__tile, input:f
 
 /* Sliding rows (SlideRow): arrows only on a side with more items, over a soft edge fade. */
 .slide { position: relative; --fade: var(--bg); --arrow: 44px; --arrow-x: -18px; --fade-x: -8px; }
-.slide--options { --fade: var(--surface); --arrow: 30px; --arrow-x: -14px; --fade-x: -2px; }
+/* Inside a card the arrows get their own gutters, so they never sit on an option (and no fade is needed). */
+.slide--options { --arrow: 28px; --arrow-x: -12px; padding-inline: 20px; }
+.slide--options::before, .slide--options::after { display: none; }
 .slide::before, .slide::after {
   content: ''; position: absolute; top: 0; bottom: 0; width: 48px; z-index: 1;
   pointer-events: none; opacity: 0; transition: opacity 0.2s;
 }
 .slide::before { left: var(--fade-x); background: linear-gradient(90deg, var(--fade), transparent); }
 .slide::after { right: var(--fade-x); background: linear-gradient(-90deg, var(--fade), transparent); }
-.slide--options::before, .slide--options::after { width: 28px; }
 .slide.has-left::before, .slide.has-right::after { opacity: 1; }
 .slide__arrow {
   position: absolute; top: 50%; z-index: 2; translate: 0 -50%;
@@ -285,7 +288,7 @@ input:focus-visible + .swatch__dot, input:focus-visible + .finish__tile, input:f
   background: #fff; color: var(--ink); display: grid; place-items: center;
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.14); transition: transform 0.15s, box-shadow 0.15s;
 }
-.slide--options .slide__arrow { top: 46px; box-shadow: 0 3px 10px rgb(0 0 0 / 0.16); }
+.slide--options .slide__arrow { top: 32px; box-shadow: 0 2px 8px rgb(0 0 0 / 0.14); }
 .slide--options .slide__arrow svg { width: 16px; height: 16px; }
 .slide__arrow:hover { transform: scale(1.06); box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); }
 .slide__arrow:focus-visible { outline: 2px solid #1a5fd0; outline-offset: 2px; }

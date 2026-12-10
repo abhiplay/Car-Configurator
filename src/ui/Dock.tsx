@@ -21,8 +21,8 @@ function Tabs() {
     // Interior options are only visible from inside the cabin.
     if (tab === 'interior' && !isInteriorPreset(preset)) setPreset('interior');
     else if (tab !== 'interior' && isInteriorPreset(preset)) setPreset('hero');
-    // Part close-ups only make sense on the Performance tab.
-    else if (tab !== 'performance' && isPartShot(preset)) setPreset('hero');
+    // A part close-up belongs to the card that framed it; a new tab starts from the full car.
+    else if (tab !== active && isPartShot(preset)) setPreset('hero');
   };
   return (
     <div className="tabs" role="tablist" aria-label="Customization categories">

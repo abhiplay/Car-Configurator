@@ -110,6 +110,8 @@ export function ModificationCard({ category }: { category: CategoryId }) {
                 aria-labelledby={`${id}-name ${id}-price`}
                 aria-describedby={described.length ? described.join(' ') : undefined}
                 onChange={() => choose(o)}
+                // Clicking the part that's already fitted still shows it on the car.
+                onClick={() => selected && camera && setPreset(camera, { kick: true })}
               />
               <span className="mod__tile">
                 {v && (

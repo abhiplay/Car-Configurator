@@ -51,6 +51,12 @@ export const Rotate = (p: SVGProps<SVGSVGElement>) => (
     <path d="M21 4v5h-5" />
   </svg>
 );
+export const Sparkle = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+    <path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" />
+  </svg>
+);
 export const Expand = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />

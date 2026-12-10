@@ -7,9 +7,39 @@ Layout follows the Figma design; behaviour follows `car-configurator-product-ux-
 npm install
 npm run dev      # http://localhost:5173
 npm test         # domain unit tests (pricing, configuration, compatibility)
-npm run build
+npm run build    # client build + prerendered HTML in dist/
+npm run preview  # serve dist/ locally, as it will be hosted
 npm run optimize:model   # regenerate public/models/gtr-nismo.glb from assets-src/
 ```
+
+## Prerendering and free hosting
+
+`npm run build` runs three steps:
+
+1. `vite build` builds the browser app into `dist/`.
+2. `vite build --ssr src/entry-server.tsx --outDir dist-ssr` builds a Node version of the app.
+3. `node scripts/prerender.mjs` renders the default configuration to HTML and writes it into
+   `dist/index.html`.
+
+So the header, price bar, tabs and option cards are in the HTML itself and show before any
+JavaScript runs (and search engines can read them). The 3D car is WebGL and can only render in the
+browser, so the prerendered stage shows "Loading vehicle…" until the model loads. The browser then
+renders fresh over the prerendered markup instead of hydrating it, because a returning visitor's
+saved draft differs from the defaults (see `src/main.tsx`). Code that touches `window`,
+`document` or WebGL must stay inside effects or behind a `typeof window` check, or step 3 fails.
+
+The result is a static site with no server to run. To host it free on **Cloudflare Pages**
+(unlimited bandwidth on the free plan):
+
+1. Sign in at dash.cloudflare.com, then **Workers & Pages → Create → Pages → Connect to Git**.
+2. Pick the `Car-Configurator` GitHub repository and the `main` branch.
+3. Framework preset **None** (or Vite); build command `npm run build`; output directory `dist`.
+   `.node-version` pins Node 22, which Vite 8 needs.
+4. Deploy. Every push to `main` redeploys; pull requests get preview URLs.
+
+`public/_headers` sets caching: hashed `/assets/*` for a year, `/models/*` for a day, the page
+always re-checked. Netlify reads the same file; Vercel and GitHub Pages ignore it but work too
+(output directory `dist`).
 
 ## Structure
 
@@ -65,6 +95,14 @@ an approximate five-spoke wheel instead.
   windscreen wipers (`nismo_gtr_misc_skin`) keep the model's own materials.
 - The Interior tab moves the camera inside the cabin (wider lens, drag to look around). Changing a
   seat option frames the seats; dashboard and steering options frame the cockpit.
+- Lighting is a local photographic car studio (no HDR download): an overhead softbox, long strip
+  lights at door height on both sides for the highlight lines along the panels, a warm key softbox and
+  a cool rim strip, plus a hemisphere fill. A near-overhead key light casts the soft shadow, and a
+  blurred footprint texture darkens the floor right under the car. Tone mapping is Khronos PBR
+  Neutral, which keeps paint and the Nismo red true to their swatches. Post-processing (ambient
+  occlusion, bloom) is not used, as it would need the `@react-three/postprocessing` package.
+- On the Exterior tab, Wheels picks fly the camera to the front wheel and Side Mirrors picks to the
+  door mirror. Switching tabs returns to the full car.
 - On the Performance tab, every pick flies the camera to a close-up of that part (splitter, canards,
   wing, skirts, diffuser, exhaust, ride height, brakes; the bonnet for engine parts, which are not
   modelled). If the camera is already on that shot it swings out and back, so each pick visibly
@@ -101,6 +139,29 @@ geometry is built once per loaded car and only shown/hidden; a selection never r
   region ever matches no triangles, that component is reported there instead of faking a change.
 - The procedural parts are deliberately simple placeholders in a dark carbon material, not
   manufacturer geometry; replace them with real part models when available.
+
+### Photo mode (path tracing)
+
+When the exterior view has been still for ~0.7 s, the scene is path traced in the browser with
+[three-gpu-pathtracer](https://github.com/gkjohnson/three-gpu-pathtracer) (pinned to 0.0.28, the last
+release with the WebGL tracer; later releases are WebGPU only). The image refines for about a minute
+(300 samples) and the GPU then rests; any drag, zoom, camera move or option change returns to the
+fast render at once. The **Photo** button next to fullscreen switches it off and shows progress.
+
+- Offered only on mouse/trackpad screens ≥ 768 px wide, not in low-performance mode, and not in the
+  interior (the closed cabin gets almost no studio light when traced). The library is loaded on demand.
+- The first trace compiles a very large shader. On Windows (WebGL via ANGLE/Direct3D) that took
+  ~60 s on an Intel Iris Xe, with the fast render shown meanwhile ("…" on the button), and then
+  **froze the page for ~16 s** when the compile finished. So photo mode is **off by default on
+  Direct3D** and opt-in via the button (its tooltip warns about the first-time wait); elsewhere it's
+  on by default. Once compiled, the browser's shader cache makes later uses start immediately.
+- Speed on that Iris Xe: ~4.5 samples/s, fully refined (300 samples) in ~70 s; rebuilding the traced
+  scene after an option change pauses one frame (~0.7 s).
+- The GLBs use quantized vertex data, which the tracer can't read; geometry is converted to floats the
+  first time photo mode runs (`dequantize` in `PhotoMode.tsx`).
+- Raster-only fakes (grid shader, shadow catcher, footprint, key/fill lights) are tagged
+  `userData.rasterOnly` and left out of the trace; the tracer gets its own floor with the same red grid
+  and a soft footprint decal (`userData.traceOnly`), and lighting comes from the studio environment.
 
 ## Not done yet
 

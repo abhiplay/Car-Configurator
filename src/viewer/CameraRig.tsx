@@ -40,7 +40,7 @@ const interior = (position: [number, number, number], lookAt: [number, number, n
 
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** Brake close-up: three-quarter view of the front-left wheel (discs, calipers), aimed at the hub. */
-const WHEEL_VIEW = exterior(2.21, 0.75, -4.02, v3(1.39, 0.4, -0.85), 1.2);
+const WHEEL_VIEW = exterior(2.42, 0.84, -4.81, v3(1.39, 0.4, -0.85), 1.2);
 
 const VIEWS: Record<CameraPreset, View> = {
   hero: exterior(5.4, 1.75, -7.6),
@@ -48,6 +48,8 @@ const VIEWS: Record<CameraPreset, View> = {
   side: exterior(0, 1.4, -9.6),
   rear: exterior(-8.6, 1.5, 0),
   wheel: WHEEL_VIEW,
+  // Front three-quarter close-up of the left (−Z side) door mirror.
+  mirror: exterior(2.7, 1.54, -3.55, v3(0.35, 1.02, -0.92), 1),
   // Performance part close-ups (world metres, front at +X, the framed side is −Z).
   splitter: exterior(5.6, 0.75, -3.0, v3(2.0, 0.3, -0.2), 1.5),
   canards: exterior(4.3, 0.75, -3.1, v3(2.1, 0.4, -0.75), 1.5),

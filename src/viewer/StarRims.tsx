@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CORNERS, STAR_RIM, type PreparedCar } from './gtrModel';
+import { useViewerStore } from './viewerStore';
 
 const extendLoader = (loader: GLTFLoader) => {
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -120,9 +121,12 @@ export function StarRims({ car, color, metalness, roughness }: Props) {
     }
     if (!rims.length) return;
     car.rimMeshes.forEach((m) => (m.visible = false));
+    // The rim model can arrive after the selection changed: tell photo mode to rebuild its scene.
+    useViewerStore.getState().bumpSceneVersion();
     return () => {
       rims.forEach((r) => r.removeFromParent());
       car.rimMeshes.forEach((m) => (m.visible = true));
+      useViewerStore.getState().bumpSceneVersion();
     };
   }, [car, template, face]);
 

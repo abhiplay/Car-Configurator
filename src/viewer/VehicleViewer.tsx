@@ -1,15 +1,20 @@
-import { ContactShadows, Environment, Grid, Lightformer, PerformanceMonitor } from '@react-three/drei';
+import { Environment, Grid, Lightformer, PerformanceMonitor } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
-import { Suspense, useCallback, useState } from 'react';
+import { Suspense, useCallback, useMemo, useState } from 'react';
+import * as THREE from 'three';
 import { useConfigStore } from '../state/configStore';
 import { CameraRig } from './CameraRig';
 import { GlbCar, preloadGtrModel } from './GlbCar';
+import { PhotoMode } from './PhotoMode';
 import { ProceduralCar } from './ProceduralCar';
 import { preloadStarRim } from './StarRims';
 import { ViewerErrorBoundary } from './ViewerErrorBoundary';
 import { useViewerStore } from './viewerStore';
 
 function webglAvailable(): boolean {
+  // Build-time prerender runs without a DOM: assume support and show "Loading vehicle…";
+  // the browser re-checks when it renders.
+  if (typeof document === 'undefined') return true;
   try {
     const c = document.createElement('canvas');
     return !!(c.getContext('webgl2') || c.getContext('webgl'));
@@ -18,22 +23,72 @@ function webglAvailable(): boolean {
   }
 }
 
-preloadGtrModel();
-preloadStarRim();
+// Start downloading the models as soon as the code loads (browser only, not during prerender).
+if (typeof window !== 'undefined') {
+  preloadGtrModel();
+  preloadStarRim();
+}
 
 
-/** Studio lighting rendered locally — no HDR downloads. */
-function Studio() {
+/**
+ * Photographic car studio, rendered locally (no HDR downloads). Reflections are what make paint
+ * look real, so the environment is built like a real car-photo studio:
+ * - a big overhead softbox for the roof and bonnet;
+ * - long, thin strip lights at door height on both sides, which draw the clean highlight lines
+ *   that run along the panels;
+ * - a warm key softbox at the front quarter and a cool rim strip behind (warm/cool contrast);
+ * - a dim warm floor bounce, so the lower body and sills aren't pitch black.
+ */
+function Studio({ resolution }: { resolution: number }) {
   return (
-    <Environment resolution={256} frames={1}>
-      <color attach="background" args={['#d9d9d9']} />
-      <Lightformer form="rect" intensity={2.4} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[12, 4, 1]} />
-      <Lightformer form="rect" intensity={1.6} position={[-6, 2, 0]} rotation-y={Math.PI / 2} scale={[10, 2, 1]} />
-      <Lightformer form="rect" intensity={1.6} position={[6, 2, 0]} rotation-y={-Math.PI / 2} scale={[10, 2, 1]} />
-      <Lightformer form="rect" intensity={1.2} position={[0, 2, -7]} scale={[12, 2, 1]} />
-      <Lightformer form="rect" intensity={1.2} position={[0, 2, 7]} rotation-y={Math.PI} scale={[12, 2, 1]} />
-      <Lightformer form="ring" intensity={0.8} position={[0, 0.3, 0]} rotation-x={-Math.PI / 2} scale={8} color="#bfbfbf" />
+    <Environment resolution={resolution} frames={1}>
+      <color attach="background" args={['#cfd0d2']} />
+      {/* Overhead softbox */}
+      <Lightformer form="rect" intensity={2.2} position={[0, 7, 0]} rotation-x={Math.PI / 2} scale={[11, 5, 1]} />
+      {/* Strip lights along both sides: a bright line at door height and a softer one above it */}
+      <Lightformer form="rect" intensity={5} position={[0, 1.5, -5.5]} scale={[16, 0.3, 1]} />
+      <Lightformer form="rect" intensity={2.2} position={[0, 3, -5.5]} scale={[16, 0.5, 1]} />
+      <Lightformer form="rect" intensity={5} position={[0, 1.5, 5.5]} rotation-y={Math.PI} scale={[16, 0.3, 1]} />
+      <Lightformer form="rect" intensity={2.2} position={[0, 3, 5.5]} rotation-y={Math.PI} scale={[16, 0.5, 1]} />
+      {/* Warm key softbox at the front quarter, cool rim strip behind */}
+      <Lightformer form="rect" intensity={2.6} color="#fff6ea" position={[6, 3.2, -4]} rotation-y={Math.PI * 0.8} scale={[4, 3, 1]} />
+      <Lightformer form="rect" intensity={1.8} color="#dfe8ff" position={[-7, 2.4, 3]} rotation-y={-Math.PI * 0.3} scale={[6, 1.2, 1]} />
+      {/* Nose and tail fill */}
+      <Lightformer form="rect" intensity={1} position={[8, 1.6, 0]} rotation-y={-Math.PI / 2} scale={[8, 2, 1]} />
+      <Lightformer form="rect" intensity={1} position={[-8, 1.6, 0]} rotation-y={Math.PI / 2} scale={[8, 2, 1]} />
+      {/* Warm floor bounce */}
+      <Lightformer form="circle" intensity={0.5} color="#efe6da" position={[0, -0.5, 0]} rotation-x={-Math.PI / 2} scale={9} />
     </Environment>
+  );
+}
+
+/**
+ * Contact shadow: the dark, soft footprint right under the car (ambient occlusion where the body
+ * meets the floor). A blurred-ellipse texture on one plane — far cheaper than re-rendering the scene.
+ */
+function GroundOcclusion() {
+  const texture = useMemo(() => {
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext('2d')!;
+    const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+    g.addColorStop(0, 'rgba(0,0,0,0.9)');
+    g.addColorStop(0.5, 'rgba(0,0,0,0.65)');
+    g.addColorStop(0.78, 'rgba(0,0,0,0.22)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, size, size);
+    const t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, []);
+  // Stretched a little past the car's footprint (≈4.7 m × 1.9 m, long along X) so it shows at the edges.
+  return (
+    <mesh rotation-x={-Math.PI / 2} position-y={0.004} scale={[6.1, 3.0, 1]} renderOrder={2} userData={{ rasterOnly: true }}>
+      <planeGeometry />
+      <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} opacity={0.9} />
+    </mesh>
   );
 }
 
@@ -45,6 +100,11 @@ export function VehicleViewer() {
   const lowPerformance = useViewerStore((s) => s.lowPerformance);
   const setLowPerformance = useViewerStore((s) => s.setLowPerformance);
   const setPreset = useViewerStore((s) => s.setPreset);
+  const photoEnabled = useViewerStore((s) => s.photoEnabled);
+  // The closed cabin gets almost no studio light when traced; the interior stays on the fast render.
+  const inside = useConfigStore((s) => s.activeTab) === 'interior';
+  // Traced frames are slow on purpose; don't let them count as the device struggling.
+  const tracing = useViewerStore((s) => s.photo === 'preparing' || s.photo === 'refining' || s.photo === 'ready');
   const notify = useConfigStore((s) => s.notify);
   const [supported] = useState(webglAvailable);
   const markReady = useCallback(() => setStatus('ready'), [setStatus]);
@@ -79,23 +139,34 @@ export function VehicleViewer() {
           shadows
           dpr={lowPerformance ? 1 : [1, 2]}
           camera={{ fov: 28, near: 0.1, far: 100, position: [4.4, 1.55, -5.4] }}
-          gl={{ antialias: true }}
+          // Khronos PBR Neutral tone mapping: filmic highlight roll-off without shifting hues, so the
+          // Nismo red and paint colours still match their swatches.
+          gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 0.95 }}
         >
-          <PerformanceMonitor onDecline={() => setLowPerformance(true)} />
-          <ambientLight intensity={0.25} />
+          {!tracing && <PerformanceMonitor onDecline={() => setLowPerformance(true)} />}
+          {/* Path-traced photo mode when the view is still (exterior, mouse devices, not in low-performance mode). */}
+          {photoEnabled && !lowPerformance && !inside && status === 'ready' && <PhotoMode />}
+          {/* Sky/ground fill: cool from above, warm bounce from the floor (replaces flat ambient light). */}
+          <hemisphereLight args={['#eef3ff', '#d9cfc2', 0.45]} userData={{ rasterOnly: true }} />
+          {/* Key: slightly warm, nearly overhead like a studio top light, so its soft shadow pools under the car. */}
           <directionalLight
-            position={[2, 9, 3]}
-            intensity={1.2}
+            position={[1.5, 10, -2.5]}
+            intensity={1.7}
+            color="#fff8f0"
+            userData={{ rasterOnly: true }}
             castShadow
-            shadow-mapSize={[2048, 2048]}
-            shadow-bias={-0.0004}
-            shadow-radius={6}
+            shadow-mapSize={lowPerformance ? [1024, 1024] : [2048, 2048]}
+            shadow-radius={5}
+            shadow-bias={-0.0003}
+            shadow-normalBias={0.02}
             shadow-camera-left={-5}
             shadow-camera-right={5}
             shadow-camera-top={5}
             shadow-camera-bottom={-5}
           />
-          <Studio />
+          {/* Rim: cool, low from behind, to separate the car's edges from the backdrop. */}
+          <directionalLight position={[-7, 3, 5]} intensity={0.9} color="#dbe5ff" userData={{ rasterOnly: true }} />
+          <Studio resolution={lowPerformance ? 256 : 512} />
           {/* Supplied GLB; if it cannot load, fall back to the procedural placeholder car. */}
           <ViewerErrorBoundary
             onError={() => {
@@ -123,15 +194,14 @@ export function VehicleViewer() {
             followCamera={false}
             // Draw the floor first so the shadows always sit on top of it.
             renderOrder={-1}
+            userData={{ rasterOnly: true }}
           />
-          {/* Invisible floor that only shows the key light's shadow of the car. */}
-          <mesh rotation-x={-Math.PI / 2} position-y={0.003} receiveShadow renderOrder={1}>
+          {/* Invisible floor that only shows the key light's soft shadow of the car. */}
+          <mesh rotation-x={-Math.PI / 2} position-y={0.003} receiveShadow renderOrder={1} userData={{ rasterOnly: true }}>
             <planeGeometry args={[24, 24]} />
-            <shadowMaterial transparent opacity={0.28} depthWrite={false} />
+            <shadowMaterial transparent opacity={0.32} depthWrite={false} />
           </mesh>
-          {/* Car shadow: a crisp contact shadow under the tyres and body, plus a wide soft one around it. */}
-          <ContactShadows position={[0, 0.002, 0]} opacity={0.9} scale={9} blur={1.4} far={1.2} resolution={lowPerformance ? 256 : 1024} color="#000000" />
-          <ContactShadows position={[0, 0.0025, 0]} opacity={0.45} scale={14} blur={3.5} far={3} resolution={lowPerformance ? 256 : 512} color="#1a1a1a" />
+          <GroundOcclusion />
           <CameraRig />
         </Canvas>
       </ViewerErrorBoundary>

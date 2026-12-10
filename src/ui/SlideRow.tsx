@@ -22,8 +22,8 @@ export function SlideRow({ children, variant, noun, resetKey, className = '', id
   const updateEdges = useCallback(() => {
     const el = scroller.current;
     if (!el) return;
-    const left = el.scrollLeft > 2;
-    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
     setEdges((e) => (e.left === left && e.right === right ? e : { left, right }));
   }, []);
 

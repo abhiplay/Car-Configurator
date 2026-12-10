@@ -108,6 +108,7 @@ export function PaintCard() {
 
 export function WheelsCard() {
   const c = useCategory('wheels');
+  const setPreset = useViewerStore((s) => s.setPreset);
   return (
     <Card title="Wheels" category="wheels">
       <SlideRow variant="options" noun="wheels" role="radiogroup" aria-label="Wheels" id="wheel-options" className="wheel-row">
@@ -123,6 +124,8 @@ export function WheelsCard() {
                 value={o.id}
                 checked={selected}
                 onChange={() => c.select(o.id)}
+                // Fly to the front wheel on every pick (click fires even on the chosen one; keys change it).
+                onClick={() => setPreset('wheel', { kick: true })}
               />
               <span className="wheel-option__thumb">
                 {v && <WheelThumb style={v.style} rimColor={v.rimColor} size={selected ? 84 : 72} />}
@@ -143,6 +146,7 @@ export function MirrorsCard() {
   const paintId = useConfigStore((s) => s.selections.paint);
   const paint = getOption(c.vehicle, paintId);
   const paintColor = paint?.visual.kind === 'paint' ? paint.visual.color : '#ddd';
+  const setPreset = useViewerStore((s) => s.setPreset);
   return (
     <Card title="Side Mirrors" category="mirrors">
       <SelectedLine option={c.selected} price={c.selected ? c.price(c.selected) : ''} />
@@ -158,6 +162,8 @@ export function MirrorsCard() {
                 value={o.id}
                 checked={c.selectedId === o.id}
                 onChange={() => c.select(o.id)}
+                // Fly to the side mirror on every pick.
+                onClick={() => setPreset('mirror', { kick: true })}
               />
               <span
                 className={`finish__tile finish__tile--${finish}`}
